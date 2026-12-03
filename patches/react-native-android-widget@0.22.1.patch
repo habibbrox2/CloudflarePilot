@@ -1,0 +1,17 @@
+diff --git a/package.json b/package.json
+index 05fd9ad3d2914df375e6bf7f1d8c615f1b149057..0fedd8efbf62bf809fa9e52871ea5609634d8a1a 100644
+--- a/package.json
++++ b/package.json
+@@ -162,5 +162,11 @@
+       ]
+     ]
+   },
+-  "packageManager": "yarn@3.6.4"
++  "packageManager": "yarn@3.6.4",
++  "codegenConfig": {
++    "name": "ReactNativeAndroidWidgetSpec",
++    "type": "all",
++    "jsSrcsDir": "src",
++    "includesGeneratedCode": false
++  }
+ }

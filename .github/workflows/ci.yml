@@ -128,7 +128,7 @@ jobs:
   web-a11y:
     name: Web smoke, accessibility, and responsive
     needs: [lockfile]
-    if: always() && (needs.lockfile.result == "success" || needs.lockfile.result == "skipped")
+    if: always() && (needs.lockfile.result == 'success' || needs.lockfile.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -137,7 +137,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          ref: ${{ github.event_name == "push" && github.ref == "refs/heads/main" && "main" || github.sha }}
+          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.sha }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4

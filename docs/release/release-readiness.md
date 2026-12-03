@@ -107,6 +107,18 @@ and must not be reported as passed:
 - Manual review of `docs/licensing/license-review-2026-12-03.md` conclusions by
   counsel if shipping commercially.
 
+
+## Native build validation workflow
+
+`.github/workflows/native-build.yml` adds a **manual, approval-gated** native build check (no secrets, no store upload, no signing, no deploy):
+
+- `workflow_dispatch` only; requires typing `build` in `confirm`.
+- references GitHub Environment `native-build` (create it with required reviewers for hard approval; not created here).
+- **Android** (`ubuntu-latest`, JDK 17 Temurin, Android SDK): `expo prebuild --platform android` + `./gradlew assembleDebug`, uploads `android-debug-apk`.
+- **iOS** (`macos-15`, Xcode, CocoaPods): `expo prebuild --platform ios` + `pod install` + `xcodebuild ... CODE_SIGNING_ALLOWED=NO ... build`, verifies `CloudflarePilot.app`.
+- produces **debug/unsigned** artifacts; **not** a production release.
+
+**Not run or verified** in this environment. Added per "manual and approval-gated" release policy.
 ## Rollback
 
 No destructive actions have been taken. Nothing was force-pushed, reset, or

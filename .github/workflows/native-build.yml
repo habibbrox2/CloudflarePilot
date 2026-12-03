@@ -1,0 +1,157 @@
+# Manual, approval-gated NATIVE build validation.
+#
+# This workflow is NEVER run automatically: it only runs on `workflow_dispatch`.
+# It builds debug/unsigned artifacts to prove the native toolchains work. It does
+# NOT create a store release, does NOT sign for distribution, does NOT deploy,
+# does NOT upload to Play/App Store, and uses NO secrets.
+#
+# "approval-gated": run only after explicit human confirmation. For hard
+# approval, create a GitHub Environment named `native-build` with required
+# reviewers in repository settings; jobs below reference it. Additionally the
+# caller must type `build` in the `confirm` input.
+name: Native build validation (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type `build` to confirm a native build."
+        required: true
+        type: string
+        default: "no"
+      platform:
+        description: "Which native platform(s) to build."
+        required: true
+        type: choice
+        default: both
+        options:
+          - android
+          - ios
+          - both
+
+concurrency:
+  group: native-build-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Confirm request
+    if: ${{ github.event.inputs.confirm == 'build' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: No-op (confirmation gate passed)
+        run: echo "Confirmed by ${{ github.actor }}"
+
+  android:
+    name: Android native build
+    needs: [guard]
+    if: ${{ needs.guard.result == 'success' && (github.event.inputs.platform == 'android' || github.event.inputs.platform == 'both') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Requires a GitHub Environment named `native-build` (optionally with
+    # required reviewers) for approval gating. No secrets are used.
+    environment: native-build
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+          package-manager-cache: false
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Expo prebuild (Android)
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Gradle assembleDebug
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS native build
+    needs: [guard]
+    if: ${{ needs.guard.result == 'success' && (github.event.inputs.platform == 'ios' || github.event.inputs.platform == 'both') }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: native-build
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Expo prebuild (iOS)
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      - name: xcodebuild (no signing, build only)
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          SCHEME="$(ls *.xcworkspace | head -n1 | sed 's/\.xcworkspace$//')"
+          WORKSPACE="$(ls *.xcworkspace | head -n1)"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Verify .app product
+        working-directory: apps/mobile/ios
+        run: |
+          PROD="$(find "$HOME/Library/Developer/Xcode/DerivedData" -name 'CloudflarePilot.app' -type d 2>/dev/null | head -n1)"
+          echo "product=$PROD"
+          test -n "$PROD"

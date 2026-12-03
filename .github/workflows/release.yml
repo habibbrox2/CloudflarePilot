@@ -1,0 +1,191 @@
+name: Production release build
+
+# Manual only + approval-gated. Builds a SIGNED Android release binary,
+# creates an automatic git tag, and publishes an automatic GitHub Release
+# with the artifact attached. Never runs from push/PR CI.
+# NOTE: the existing `native-build.yml` already provides a manual approval-gated
+# native build + auto tag + release; this workflow is the dedicated,
+# production-only release path. Use one, not both, per repo policy.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (e.g. 1.2.3). Leave empty to use apps/mobile/app.json "version".
+        required: false
+        type: string
+        default: ""
+      build_android:
+        description: Build and attach signed Android APK
+        required: true
+        type: boolean
+        default: true
+      dry_run:
+        description: Build only; skip automatic tag and release creation
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: production-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Signed build + auto tag + auto release
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Approval gate: configure the "production" environment in repository
+    # settings with required reviewers; the job pauses for approval.
+    environment: production
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+          package-manager-cache: false
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Require committed lockfile
+        run: test -f pnpm-lock.yaml
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          NODE_ENV: production
+
+      - name: Resolve release version and tag
+        id: version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_VERSION}" ]; then
+            version="${INPUT_VERSION}"
+          else
+            version="$(node -p "require('./apps/mobile/app.json').expo.version")"
+          fi
+          tag="v${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+
+      - name: Expo prebuild (Android)
+        if: ${{ inputs.build_android }}
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Require Android signing secrets
+        if: ${{ inputs.build_android }}
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # Presence checks only; secret values are never printed.
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "Missing required secret: ${name}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Decode Android keystore
+        if: ${{ inputs.build_android }}
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          keystore_path="${RUNNER_TEMP}/release.keystore"
+          printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${keystore_path}"
+          echo "KEYSTORE_PATH=${keystore_path}" >> "$GITHUB_ENV"
+
+      - name: Build signed Android release APK
+        if: ${{ inputs.build_android }}
+        working-directory: apps/mobile/android
+        shell: bash
+        env:
+          # Secrets passed via environment; values are never logged or echoed.
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          # Android Gradle Plugin signing injection; no secret is printed.
+          ./gradlew assembleRelease --no-daemon \
+            -Pandroid.injected.signing.store.file="${KEYSTORE_PATH}" \
+            -Pandroid.injected.signing.store.password="${KEYSTORE_PASSWORD}" \
+            -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
+            -Pandroid.injected.signing.key.password="${KEY_PASSWORD}"
+
+      - name: Remove temporary keystore
+        if: ${{ always() && inputs.build_android }}
+        shell: bash
+        run: rm -f "${RUNNER_TEMP}/release.keystore"
+
+      - name: Create automatic git tag
+        if: ${{ !inputs.dry_run }}
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            echo "Tag ${TAG} already exists" >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${TAG}" -m "Release ${TAG}"
+          git push origin "${TAG}"
+
+      - name: Create automatic GitHub Release
+        if: ${{ !inputs.dry_run }}
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          APK_PATH: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+        run: |
+          set -euo pipefail
+          notes_file="${RUNNER_TEMP}/release-notes.md"
+          {
+            echo "Production release ${VERSION}"
+            echo
+            echo "Automatically tagged and published by the manual release workflow after approval."
+          } > "${notes_file}"
+          assets=()
+          if [ -f "${APK_PATH}" ]; then
+            assets+=("${APK_PATH}")
+          fi
+          gh release create "${TAG}" \
+            --title "${TAG}" \
+            --notes-file "${notes_file}" \
+            --target "${GITHUB_SHA}" \
+            "${assets[@]}"

@@ -1,0 +1,12 @@
+CloudflarePilot
+Copyright (c) 2026 CloudflarePilot contributors.
+
+CloudflarePilot is an independent project. It is not affiliated with, endorsed
+by, or sponsored by Cloudflare, Inc. "Cloudflare" is a trademark of Cloudflare,
+Inc. and is used only to describe compatibility with Cloudflare services.
+
+No source files, branding assets, credentials, deployment identifiers, or
+backend services from imtaqin/CFMobile are intentionally incorporated in this
+initial foundation. The upstream repository was used only as an audit
+reference. If upstream code or assets are introduced in a future contribution,
+their applicable license terms and notices must be reviewed and retained.

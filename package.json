@@ -13,5 +13,10 @@
     "dev:web": "pnpm --filter @cloudflarepilot/web dev",
     "build:web": "pnpm --filter @cloudflarepilot/web build",
     "typecheck": "pnpm -r typecheck"
+  },
+  "pnpm": {
+    "overrides": {
+      "minimatch": "11.0.8"
+    }
   }
 }

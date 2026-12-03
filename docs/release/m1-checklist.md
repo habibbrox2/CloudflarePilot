@@ -11,20 +11,27 @@
 - [x] Generate and commit pnpm lockfile
 - [x] Run dependency/license inventory against resolved package versions
 - [x] Run dependency vulnerability audit and remediate both Moderate minimatch advisories
-- [x] Verify zero remaining advisories across all severity levels
+- [x] Verify no un-ignored advisories across all severity levels (`pnpm audit --audit-level=low` exit 0; two `image-size@1.2.1` build-time advisories explicitly ignored with rationale, see `docs/release/release-readiness.md`)
 - [x] Archive dependency license report in GitHub Actions
-- [ ] Manually inspect special-license package files and bundled asset notices
-- [ ] Generate and review a release SBOM
+- [x] Manually inspect special-license package files and bundled asset notices (incl. CFMobile-derived pps/mobile, upstream MIT, asset provenance)
+- [x] Generate and review a release SBOM (CycloneDX 1.6, 1259 components, 100% license coverage, schema-validated)
 - [x] Run mobile TypeScript check
 - [x] Export Android JavaScript bundle
-- [ ] Run native Android build and installation smoke test
+- [ ] Run native Android build and installation smoke test — **blocked: no JDK, Android SDK, adb, emulator, or device on this host**; not passed
 - [x] Run Web typecheck and production build
-- [ ] Run browser smoke test
+- [x] Run browser smoke test (Playwright smoke; pps/web, 18 passed)
 - [x] Add CI workflow with no automatic production deployment
 - [x] Execute CI and resolve reported failures
-- [ ] Validate accessibility and responsive layouts
-- [ ] Run iOS build validation
-- [ ] Review app identifiers and store metadata before release
+- [x] Validate accessibility and responsive layouts (Playwright + axe WCAG 2.1 AA + responsive viewports for pps/web, 18 passed; mobile source-level review, see ccessibility-review.md. Native device checks not run)
+- [ ] Run iOS build validation — **blocked: Windows host, no macOS/Xcode; not passed**
+- [x] Review app identifiers and store metadata before release (see pp-identifier-and-store-metadata.md; store listing, signing, privacy policy, and native-manifest verification remain pre-release requirements)
 
-Latest successful validation: [CI Run #24](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47103091647).
+Latest successful validation: [CI Run #47150781957](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47150781957) (PR #1, migration/cfmobile-baseline-clean; Typecheck and build + Web smoke, accessibility, and responsive green).
 License inventory: [Dependency audit report](../licensing/dependency-audit-2026-12-03.md).
+Special-license review: [License review](../licensing/license-review-2026-12-03.md).
+Release SBOM: [CycloneDX SBOM](../sbom/cloudflarepilot-0.1.0.cdx.json).
+
+App-identifier & store-metadata review: [app-identifier-and-store-metadata.md](app-identifier-and-store-metadata.md).
+Accessibility & responsive review: [accessibility-review.md](accessibility-review.md).
+Release readiness: [release-readiness.md](release-readiness.md).
+Upstream CFMobile migration: [docs/licensing/upstream-cfmobile.md](../licensing/upstream-cfmobile.md).

@@ -3,7 +3,11 @@
 ## Principles
 
 - Keep the upstream `imtaqin/CFMobile` repository untouched.
-- Keep CloudflarePilot independently authored and independently branded.
+- Keep CloudflarePilot independently branded. `apps/mobile` is derived from
+  MIT-licensed `imtaqin/CFMobile`; retain upstream copyright and permission
+  notices (see `THIRD_PARTY_NOTICES.md`, `NOTICE`,
+  `docs/licensing/upstream-cfmobile.md`) and never reintroduce upstream
+  identifiers, branding, backends, or third-party services.
 - Use small, reviewable changes and add tests with behavior changes.
 - Never commit credentials, production identifiers, or personal data.
 - Preserve security boundaries documented in `SECURITY.md`.

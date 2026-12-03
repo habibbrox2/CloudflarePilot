@@ -95,14 +95,18 @@ jobs:
       - name: Bundle Android application
         run: pnpm --filter @cloudflarepilot/mobile exec expo export --platform android
 
-      - name: Audit dependency licenses
-        run: pnpm dlx license-checker@25.0.1 --json > dependency-licenses.json
+      - name: Audit licenses for each workspace package
+        run: |
+          mkdir -p license-reports
+          pnpm dlx license-checker@25.0.1 --json --start apps/mobile > license-reports/mobile.json
+          pnpm dlx license-checker@25.0.1 --json --start apps/web > license-reports/web.json
+          pnpm dlx license-checker@25.0.1 --json --start packages/domain > license-reports/domain.json
 
-      - name: Upload dependency license report
-        if: always() && hashFiles('dependency-licenses.json') != ''
+      - name: Upload dependency license reports
+        if: always() && hashFiles('license-reports/*.json') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: dependency-license-report
-          path: dependency-licenses.json
+          name: dependency-license-reports
+          path: license-reports/*.json
           if-no-files-found: warn
           retention-days: 14

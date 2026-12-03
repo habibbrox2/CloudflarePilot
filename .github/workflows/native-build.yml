@@ -208,7 +208,6 @@ jobs:
       needs.android.result != 'cancelled' && needs.ios.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: native-build
     permissions:
       contents: write
     steps:

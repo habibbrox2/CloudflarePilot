@@ -1,0 +1,31 @@
+{
+  "expo": {
+    "name": "CloudflarePilot",
+    "slug": "cloudflarepilot",
+    "version": "0.1.0",
+    "scheme": "cloudflarepilot",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "bundleIdentifier": "online.broxlab.cloudflarepilot",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "online.broxlab.cloudflarepilot",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1020"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static"
+    },
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

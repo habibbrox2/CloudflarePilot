@@ -98,6 +98,19 @@ jobs:
       - name: Audit dependency vulnerabilities
         run: pnpm audit --audit-level=high
 
+      - name: Capture complete dependency vulnerability report
+        if: always()
+        run: pnpm audit --json > dependency-security-audit.json || true
+
+      - name: Upload dependency security report
+        if: always() && hashFiles('dependency-security-audit.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-security-report
+          path: dependency-security-audit.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Audit complete dependency graph licenses
         run: |
           mkdir -p license-reports

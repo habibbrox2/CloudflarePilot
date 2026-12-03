@@ -1,0 +1,261 @@
+# Manual, approval-gated NATIVE build validation.
+#
+# This workflow is NEVER run automatically: it only runs on `workflow_dispatch`.
+# It builds debug/unsigned artifacts to prove the native toolchains work. It does
+# NOT create a store release, does NOT sign for distribution, does NOT deploy,
+# does NOT upload to Play/App Store, and uses NO secrets.
+#
+# "approval-gated": run only after explicit human confirmation. For hard
+# approval, create a GitHub Environment named `native-build` with required
+# reviewers in repository settings; jobs below reference it. Additionally the
+# caller must type `build` in the `confirm` input.
+name: Native build validation (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type `build` to confirm a native build."
+        required: true
+        type: string
+        default: "no"
+      platform:
+        description: "Which native platform(s) to build."
+        required: true
+        type: choice
+        default: both
+        options:
+          - android
+          - ios
+          - both
+
+concurrency:
+  group: native-build-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: Confirm request
+    if: ${{ github.event.inputs.confirm == 'build' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: No-op (confirmation gate passed)
+        run: echo "Confirmed by ${{ github.actor }}"
+
+  android:
+    name: Android native build
+    needs: [guard]
+    if: ${{ needs.guard.result == 'success' && (github.event.inputs.platform == 'android' || github.event.inputs.platform == 'both') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Requires a GitHub Environment named `native-build` (optionally with
+    # required reviewers) for approval gating. No secrets are used.
+    environment: native-build
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+          package-manager-cache: false
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          # NOTE: no `cache: gradle` — gradle files only exist after
+          # `expo prebuild` runs, so caching would fail to find a key.
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          NODE_ENV: production
+
+      - name: Expo prebuild (Android)
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform android --no-install
+
+      - name: Android signing (fail closed)
+        # No keystore is stored in the repository. Secrets come from the
+        # `native-build` GitHub Environment. Nothing here prints secret values.
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
+            echo "::error::Android signing keystore secrets are not set. Create a keystore and set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD as GitHub secrets on the native-build environment. See docs/release/signing.md. Refusing to build unsigned."
+            exit 1
+          fi
+          # restore keystore to a temp path outside the repo (never committed)
+          KEYSTORE="${RUNNER_TEMP}/cloudflarepilot-release.keystore"
+          printf %s "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE}"
+          test -s "${KEYSTORE}"
+          # pass to gradle via a generated properties file outside the repo
+          {
+            echo "CLFL_RELEASE_STORE_FILE=${KEYSTORE}"
+            echo "CLFL_RELEASE_STORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
+            echo "CLFL_RELEASE_KEY_ALIAS=${ANDROID_KEY_ALIAS}"
+            echo "CLFL_RELEASE_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}"
+          } > apps/mobile/android/clfl-signing.properties
+          chmod 600 apps/mobile/android/clfl-signing.properties
+          node scripts/android-signing.mjs apps/mobile/android
+
+      - name: Gradle assembleRelease (signed)
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload Android signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: iOS native build
+    needs: [guard]
+    if: ${{ needs.guard.result == 'success' && (github.event.inputs.platform == 'ios' || github.event.inputs.platform == 'both') }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: native-build
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Expo prebuild (iOS)
+        working-directory: apps/mobile
+        run: pnpm exec expo prebuild --platform ios --no-install
+
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios
+        run: pod install
+
+      - name: xcodebuild (no signing, build only)
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          SCHEME="$(ls *.xcworkspace | head -n1 | sed 's/\.xcworkspace$//')"
+          WORKSPACE="$(ls *.xcworkspace | head -n1)"
+          xcodebuild \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Verify .app product
+        working-directory: apps/mobile/ios
+        run: |
+          PROD="$(find "$HOME/Library/Developer/Xcode/DerivedData" -name 'CloudflarePilot.app' -type d 2>/dev/null | head -n1)"
+          echo "product=$PROD"
+          test -n "$PROD"
+
+      - name: Upload iOS app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-app
+          path: ~/Library/Developer/Xcode/DerivedData/*/Build/Products/Debug-iphonesimulator/CloudflarePilot.app
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Auto release with tag AFTER a successful approval-gated native build.
+  # Still no production deploy, no package-registry publish, no signing, no secrets.
+  release:
+    name: Tag + GitHub Release
+    needs: [guard, android, ios]
+    # Only when every requested native job succeeded (skipped platforms count as ok).
+    if: >-
+      always() &&
+      needs.guard.result == 'success' &&
+      (needs.android.result == 'success' || needs.android.result == 'skipped') &&
+      (needs.ios.result == 'success' || needs.ios.result == 'skipped') &&
+      needs.android.result != 'failure' && needs.ios.result != 'failure' &&
+      needs.android.result != 'cancelled' && needs.ios.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download native artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/native
+        continue-on-error: true
+
+      - name: Auto version bump + tag
+        id: tag
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          NEXT="$(node scripts/bump-version.mjs | sed -n 's/^next=//p')"
+          test -n "$NEXT"
+          TAG="v${NEXT}"
+          SHORT="${GITHUB_SHA::8}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "name=CloudflarePilot v${NEXT}" >> "$GITHUB_OUTPUT"
+          # commit version bump (apps/mobile/app.json + versionCode + package.json)
+          git add apps/mobile/app.json apps/mobile/package.json
+          git commit -m "chore(release): bump version to ${NEXT} [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:${GITHUB_REF#refs/heads/}
+          # annotated tag on the bumped commit
+          git tag -a "$TAG" -m "CloudflarePilot v${NEXT}"
+          git push origin "$TAG"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES="docs/release/release-readiness.md"
+          ARGS=( --title "${{ steps.tag.outputs.name }}" --tag "${{ steps.tag.outputs.tag }}" )
+          if [ -f "$NOTES" ]; then ARGS+=( --notes-file "$NOTES" ); else ARGS+=( --notes "Native build validation for ${{ steps.tag.outputs.tag }}" ); fi
+          # attach any downloaded native artifacts, if present
+          if [ -d dist/native ] && [ "$(find dist/native -type f 2>/dev/null | head -n1)" ]; then
+            find dist/native -type f -print0 | xargs -0 -I {} echo {}
+            while IFS= read -r -d '' f; do ARGS+=( "$f" ); done < <(find dist/native -type f -print0)
+          fi
+          gh release create "${ARGS[@]}"

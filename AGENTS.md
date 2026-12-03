@@ -12,6 +12,10 @@
   any other third-party repository.
 - Do not change product branding or introduce upstream app identifiers,
   backend URLs, analytics IDs, ad IDs, or EAS project IDs.
+- Preserve existing app features and UI/UX design; changes are additive. Do
+  not remove, rewrite, or regress existing app code or workflows unless the
+  task explicitly says so. Keep all upstream-provided features and design;
+  new features layer on top.
 - Treat secrets and user-provided credentials as sensitive. Never print them.
 
 ## Engineering rules
@@ -42,10 +46,12 @@
   `.github/workflows/debug-build.yml`, run manually via `workflow_dispatch`
   only. CI must not build app binaries automatically.
 - Production release builds (signed binary + automatic tag + automatic
-  GitHub Release) live in a dedicated workflow,
-  `.github/workflows/release.yml`, run manually via `workflow_dispatch`
-  only, gated behind a protected `production` environment that requires
-  explicit reviewer approval.
+  GitHub Release) live in a dedicated workflow, run manually via
+  `workflow_dispatch` only, gated behind a protected environment that
+  requires explicit reviewer approval. Two manual release workflows exist:
+  `.github/workflows/release.yml` (`production`) and
+  `.github/workflows/native-build.yml` (`native-build`); pick one release
+  path per repo to avoid duplicate auto-tags.
 - Release workflows must reference signing credentials only through GitHub
   Secrets (`secrets.*`); never log, echo, or commit them.
 - Automatic tagging and release creation happen only from the manual release

@@ -12,11 +12,24 @@
     "dev:mobile": "pnpm --filter @cloudflarepilot/mobile start",
     "dev:web": "pnpm --filter @cloudflarepilot/web dev",
     "build:web": "pnpm --filter @cloudflarepilot/web build",
+    "sbom": "node scripts/generate-sbom.mjs",
     "typecheck": "pnpm -r typecheck"
   },
   "pnpm": {
     "overrides": {
-      "minimatch": "11.0.8"
+      "minimatch": "11.0.8",
+      "tar@7.5.24": "8.0.2",
+      "sharp@0.34.5": "0.35.5",
+      "postcss@8.4.49": "8.5.23",
+      "decode-uri-component@0.2.2": "0.5.1",
+      "cookie@0.4.2": "0.7.0",
+      "glob@13.0.7": "14.0.6"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-5p2g-fcmc-qvqq",
+        "GHSA-w3rx-r6r6-pgpr"
+      ]
     }
   }
 }

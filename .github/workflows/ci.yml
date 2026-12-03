@@ -124,3 +124,52 @@ jobs:
           path: license-reports/*.json
           if-no-files-found: warn
           retention-days: 14
+
+  web-a11y:
+    name: Web smoke, accessibility, and responsive
+    needs: [lockfile]
+    if: always() && (needs.lockfile.result == "success" || needs.lockfile.result == "skipped")
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == "push" && github.ref == "refs/heads/main" && "main" || github.sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+          package-manager-cache: false
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Chromium for Playwright
+        run: pnpm --filter @cloudflarepilot/web exec playwright install --with-deps chromium
+
+      - name: Build Web
+        run: pnpm build:web
+
+      - name: Web smoke, axe accessibility, and responsive checks
+        working-directory: apps/web
+        env:
+          CI: "true"
+        run: pnpm exec playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 14

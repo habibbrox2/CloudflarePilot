@@ -46,7 +46,7 @@ pnpm build:web
 pnpm --filter @cloudflarepilot/mobile exec expo export --platform android
 ```
 
-A reviewed `pnpm-lock.yaml` is not yet committed. Dependency resolution and license inventory are pending the first connected development environment; do not use this initial scaffold as a production release.
+A reviewed `pnpm-lock.yaml` is committed. Dependency resolution, vulnerability audit, and license inventory are complete for the current graph; see [docs/licensing](docs/licensing) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). This scaffold is not yet a production release.
 
 ## Security principles
 

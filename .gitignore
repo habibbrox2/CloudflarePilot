@@ -21,5 +21,7 @@ android/local.properties
 ios/Pods/
 ios/build/
 web-build/
+.expo-export-*
+.expo-check-*
 playwright-report/
 test-results/

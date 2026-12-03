@@ -5,8 +5,21 @@ CloudflarePilot is an independent project. It is not affiliated with, endorsed
 by, or sponsored by Cloudflare, Inc. "Cloudflare" is a trademark of Cloudflare,
 Inc. and is used only to describe compatibility with Cloudflare services.
 
-No source files, branding assets, credentials, deployment identifiers, or
-backend services from imtaqin/CFMobile are intentionally incorporated in this
-initial foundation. The upstream repository was used only as an audit
-reference. If upstream code or assets are introduced in a future contribution,
-their applicable license terms and notices must be reviewed and retained.
+## Upstream-derived code
+
+`apps/mobile` is derived from `imtaqin/CFMobile`, which is licensed under the
+MIT License, Copyright (c) 2026 imtaqin. The upstream license text is preserved
+in `THIRD_PARTY_NOTICES.md`. The imported code has been rebranded as
+CloudflarePilot, stripped of advertising, in-app billing, in-app-update,
+third-party backend, analytics, and store identity integrations, and has no
+upstream app identifiers. The repository-level `LICENSE` and this notice are
+retained as required by the upstream MIT permission notice.
+
+Upstream details are recorded in `docs/licensing/upstream-cfmobile.md`.
+
+## Upstream-derived assets
+
+Four onboarding illustrations in `apps/mobile/assets/images/onboarding-*.png`
+and their reproducible source `apps/mobile/assets/illustrations/illus-source.html`
+originate from `imtaqin/CFMobile` (MIT, Copyright (c) 2026 imtaqin) and carry no
+upstream branding. See `apps/mobile/assets/README.md` for per-file provenance.

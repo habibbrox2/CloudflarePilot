@@ -1,0 +1,114 @@
+# Release readiness (M1 + production-readiness review)
+
+Status as of 2026-12-03 on branch `migration/cfmobile-baseline`. **No release
+has been cut, no store submission performed, no deployment, no signing.** This
+document is a handoff, not a claim of production readiness.
+
+## What is production-ready in source
+
+- **Rebranded app**: `CloudflarePilot`, `online.broxlab.cloudflarepilot`, scheme
+  `cloudflarepilot`, no upstream identifiers/backends/branding.
+- **No ads, no in-app billing, no in-app updates.** `premium.ts`, `ad-reward.ts`,
+  `play-update.ts`, `ad-banner`, `native-ad`, `rewarded-button`, `ai-paywall`
+  are API-compatible no-op/unlocked stubs; no AdMob/IAP/in-app-update SDKs are
+  dependencies; `com.android.vending.BILLING` is not requested.
+- **No third-party services by default**: AI base URL empty (`AiError('config')`,
+  features fail closed and are hidden); OAuth client/redirect empty
+  (`OAUTH_CONFIGURED=false`); support email empty; analytics no-op without a
+  configured endpoint; no hosted backend; no EAS project id.
+- **No secrets in repo**: `.gitignore` ignores `.env*`, keystores, `*.p8`,
+  `*.p12`, `*.mobileprovision`, `*.provisionprofile`; SBOM output is leak-guarded.
+- **Strict TypeScript** across the workspace; runtime validation for external
+  data (`@cloudflarepilot/domain`, `packages/*`).
+- **Security boundaries**: `docs/security/threat-model.md`, `SECURITY.md`,
+  `AGENTS.md`. Cloudflare tokens never enter AI prompts/telemetry/logs; AI
+  operations are proposals with server-side permission checks + explicit
+  approval; D1 read-only default; no regex-only SQL classification.
+- **Tests**: `apps/mobile` Jest **43 suites / 291 tests**, `apps/web` Playwright
+  **18 tests**, `pnpm typecheck`, ESLint **0 errors**. Mobile tests cover
+  authorization, validation, failure paths.
+- **Licensing**: MIT + upstream attribution; special-license review; CycloneDX
+  1.6 SBOM **1263 components, 100 % license coverage, schema-validated**.
+  See `docs/licensing/`, `docs/sbom/`, `THIRD_PARTY_NOTICES.md`, `NOTICE`.
+- **CI**: `.github/workflows/ci.yml` `validate` + `web-a11y`, no automatic
+  production deployment; **all release workflows manual and approval-gated**.
+
+## Verification performed on this host (observed output)
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Lockfile-frozen install | `pnpm install --frozen-lockfile` / `--lockfile-only` | success |
+| Typecheck | `pnpm typecheck`, `tsc --noEmit` | **0** |
+| Mobile unit tests | `jest --ci` | **43 / 43 suites, 291 / 291 tests, exit 0** |
+| Lint | `eslint .` | **0 errors**, 67 warnings (intentional lazy `require()`) |
+| Web build | `pnpm build:web` | success |
+| Web e2e + a11y + responsive | `playwright test` | **18 passed** |
+| Web export (mobile app) | `expo export --platform web` | `EXIT=0` |
+| Android JS bundle | `expo export --platform android` | `EXIT=0` (**not** a native build) |
+| Expo config | `expo config --type public`, `--json --full` | `EXIT=0`; correct identifiers |
+| Expo CLI version | `expo install --check` locally | `expo-doctor` **not installed locally**; CI runs `pnpm dlx expo-doctor@latest`. Locally invoking `corepack pnpm dlx expo-doctor@latest` on this host **failed**; see "Known issues" |
+| Vulnerability audit | `pnpm audit --audit-level=high` / `low` | **0 un-ignored advisories**; exit 0. `pnpm` reports `2 vulnerabilities found Severity: 2 high (2 ignored)` for `image-size@1.2.1` (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr) which are explicitly ignored in `package.json` `pnpm.auditConfig.ignoreGhsas`. `image-size` is **build-time only** (metro@0.83.3 asset sizing, called synchronously on app-owned image assets, never on network input); patched `image-size@2.0.3` is async and incompatible with metro 0.83.3, and the Android bundle is verified to still export. Re-open when metro supports image-size v2. **No advisories** in shipped runtime packages |
+| SBOM | `node scripts/generate-sbom.mjs` | 1263 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
+| Native Android build | `expo run:android` / Gradle | **NOT RUN — blocked**, no JDK/SDK/`adb`/emulator on host |
+| iOS build | `expo run:ios` / Xcode | **NOT RUN — blocked**, Windows host |
+
+## M1 checklist status
+
+See [`m1-checklist.md`](m1-checklist.md). Two items are **environment-blocked**
+and must not be reported as passed:
+
+- **Run native Android build and installation smoke test** — blocked. Needs
+  JDK 17, Android SDK, `adb`, an emulator or device. Suggested command in a
+  proper environment: `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:android`.
+- **Run iOS build validation** — blocked. Needs macOS + Xcode + CocoaPods;
+  `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:ios`.
+
+## Known issues / blockers
+
+1. **`@expo/metro-runtime` peer version** was mismatched; resolved by pinning
+   `@expo/metro-runtime ~6.1.2` (satisfies `expo-router` 6.0.24 peer `^6.1.2`)
+   and `@types/react-dom ~19.1.0`. Web export + Android bundle still `EXIT=0`.
+   Confirm `pnpm dlx expo-doctor@latest` passes in CI.
+   `expo-doctor` is **not** a project dependency; locally on Windows,
+   `corepack pnpm dlx expo-doctor@latest` failed on this host (observed
+   `exited with non-zero code: 1`); CI invokes it on Linux.
+2. **`expo-modules-core ~3.0.30`** added explicitly for `modules/cf-quick-tile`.
+3. **Quick tile / home-screen widgets** are registered but **no native module is
+   implemented** (`modules/cf-quick-tile` ships only `expo-module.config.json`
+   + `index.ts`, `requireOptionalNativeModule`, no-op). Android widget providers
+   `ZoneStatus`/`ZoneTraffic` are declared; their rendering is not validated.
+   **Not release-ready.**
+4. **Placeholder `CP` icon artwork** must be replaced with final brand art;
+   see app-identifier/store-metadata doc.
+5. **No published privacy policy**, no store listing copy, no screenshots, no
+   content-rating answers, no signing keys, no store accounts, no EAS project.
+6. **`@cloudflarepilot/domain`** shared package exists; no server-side write
+   enforcement yet for Cloudflare mutations from the mobile client beyond
+   explicit user confirmation + Cloudflare token permissions. See threat model.
+7. `pnpm-workspace.yaml` `pnpm.overrides` vs package.json `pnpm.overrides`:
+   pnpm 11 warns `pnpm.overrides` in `package.json` is ignored; minimatch
+   override should move to `pnpm-workspace.yaml`. Currently `minimatch 11.0.8`
+   resolves correctly under pnpm 10.
+8. pnpm warns about **ignored build scripts** (`esbuild`, `msw`, `sharp`) and
+   deprecated subdependencies; not a build failure. CI uses
+   `pnpm install --ignore-scripts`.
+9. **Upstream `imtaqin/CFMobile` docs/CI not imported**; upstream `modules`/
+   `widgets` need review.
+
+## Pre-release requirements (not done, user-owned)
+
+- Replace placeholder brand art; publish privacy policy; write store listing
+  copy; produce screenshots; complete content ratings + data-safety forms.
+- Create store accounts, register `online.broxlab.cloudflarepilot`, create
+  signing keys, set up EAS project id, configure `expo.extra.aiBaseUrl`,
+  `OAUTH_*` (only if enabling OAuth), `supportEmail`; **no secrets in repo**.
+- Run native Android build + install smoke test; run iOS validation on macOS;
+  run manual keyboard/screen-reader review; run `pnpm dlx expo-doctor@latest`.
+- Implement quick-tile/widget native modules or hide those features.
+- Manual review of `docs/licensing/license-review-2026-12-03.md` conclusions by
+  counsel if shipping commercially.
+
+## Rollback
+
+No destructive actions have been taken. Nothing was force-pushed, reset, or
+deleted. `migration/cfmobile-baseline` is a separate branch; `main` is untouched.

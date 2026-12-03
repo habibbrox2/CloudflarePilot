@@ -3,8 +3,13 @@
 ## Repository boundaries
 
 - This repository is `habibbrox2/CloudflarePilot`.
-- Do not modify or copy from `imtaqin/CFMobile` unless a future task explicitly
-  authorizes a narrowly scoped, license-reviewed migration.
+- Do not modify `imtaqin/CFMobile`.
+- Do not copy from `imtaqin/CFMobile` unless a task explicitly authorizes a
+  narrowly scoped, license-reviewed migration; retain upstream MIT notice.
+  One such migration is recorded in `docs/licensing/upstream-cfmobile.md`
+  (2026-12-03, `apps/mobile` only, `migration/cfmobile-baseline` branch); it
+  does not authorize copying from `imtaqin/CFMobile` beyond that scope or from
+  any other third-party repository.
 - Do not change product branding or introduce upstream app identifiers,
   backend URLs, analytics IDs, ad IDs, or EAS project IDs.
 - Treat secrets and user-provided credentials as sensitive. Never print them.

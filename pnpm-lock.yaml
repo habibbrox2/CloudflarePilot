@@ -170,6 +170,9 @@ importers:
       eslint-config-expo:
         specifier: ~10.0.0
         version: 10.0.0(eslint@9.39.5)(typescript@5.9.3)
+      expo-doctor:
+        specifier: ~1.18.25
+        version: 1.18.25
       jest:
         specifier: ^29.7.0
         version: 29.7.0(@types/node@26.6.11)
@@ -3178,6 +3181,11 @@ packages:
     peerDependencies:
       expo: '*'
       react-native: '*'
+
+  expo-doctor@1.18.25:
+    resolution: {integrity: sha512-6zui49z78xBjeyWoS8agP4B5SMZLZA8Y2BJsQbizqqfknLwX1TAVgfoq8Ht0n1UW4GaUZjXnpxrAX0sOwR6r/w==}
+    engines: {node: ^20.19.4 || ^22.13.0 || ^24.3.0 || >= 25.0.0}
+    hasBin: true
 
   expo-document-picker@14.0.8:
     resolution: {integrity: sha512-3tyQKpPqWWFlI8p9RiMX1+T1Zge5mEKeBuXWp1h8PEItFMUDSiOJbQ112sfdC6Hxt8wSxreV9bCRl/NgBdt+fA==}
@@ -9482,6 +9490,8 @@ snapshots:
       react-native: 0.81.5(@babel/core@7.29.17)(@react-native/metro-config@0.88.1(@babel/core@7.29.17))(@types/react@19.1.17)(react@19.1.0)
     transitivePeerDependencies:
       - supports-color
+
+  expo-doctor@1.18.25: {}
 
   expo-document-picker@14.0.8(expo@54.0.38):
     dependencies:

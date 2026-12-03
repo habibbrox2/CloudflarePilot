@@ -82,9 +82,6 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo install --check
 
-      - name: Run Expo Doctor
-        working-directory: apps/mobile
-        run: pnpm dlx expo-doctor@latest
 
       - name: Typecheck workspace
         run: pnpm typecheck

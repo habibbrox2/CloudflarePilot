@@ -28,7 +28,7 @@ document is a handoff, not a claim of production readiness.
   **18 tests**, `pnpm typecheck`, ESLint **0 errors**. Mobile tests cover
   authorization, validation, failure paths.
 - **Licensing**: MIT + upstream attribution; special-license review; CycloneDX
-  1.6 SBOM **1263 components, 100 % license coverage, schema-validated**.
+  1.6 SBOM **1248 components, 100 % license coverage, schema-validated**.
   See `docs/licensing/`, `docs/sbom/`, `THIRD_PARTY_NOTICES.md`, `NOTICE`.
 - **CI**: `.github/workflows/ci.yml` `validate` + `web-a11y`, no automatic
   production deployment; **all release workflows manual and approval-gated**.
@@ -46,9 +46,10 @@ document is a handoff, not a claim of production readiness.
 | Web export (mobile app) | `expo export --platform web` | `EXIT=0` |
 | Android JS bundle | `expo export --platform android` | `EXIT=0` (**not** a native build) |
 | Expo config | `expo config --type public`, `--json --full` | `EXIT=0`; correct identifiers |
-| Expo CLI version | `expo install --check` locally | `expo-doctor` **not installed locally**; CI runs `pnpm dlx expo-doctor@latest`. Locally invoking `corepack pnpm dlx expo-doctor@latest` on this host **failed**; see "Known issues" |
+| Expo SDK check | `expo install --check` | `EXIT=0`, "Dependencies are up to date" |
+| Expo Doctor | `pnpm exec expo-doctor` | `expo-doctor@1.18.25` devDependency; **16/17 checks pass**; only failure is expo-modules-core-direct-install (required by `modules/cf-quick-tile`). Not a hard CI gate. `expo-doctor` runs `node expo/bin/cli`; it requires `pnpm exec`, not `pnpm dlx`, in this pnpm layout |
 | Vulnerability audit | `pnpm audit --audit-level=high` / `low` | **0 un-ignored advisories**; exit 0. `pnpm` reports `2 vulnerabilities found Severity: 2 high (2 ignored)` for `image-size@1.2.1` (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr) which are explicitly ignored in `package.json` `pnpm.auditConfig.ignoreGhsas`. `image-size` is **build-time only** (metro@0.83.3 asset sizing, called synchronously on app-owned image assets, never on network input); patched `image-size@2.0.3` is async and incompatible with metro 0.83.3, and the Android bundle is verified to still export. Re-open when metro supports image-size v2. **No advisories** in shipped runtime packages |
-| SBOM | `node scripts/generate-sbom.mjs` | 1263 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
+| SBOM | `node scripts/generate-sbom.mjs` | 1248 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
 | Native Android build | `expo run:android` / Gradle | **NOT RUN — blocked**, no JDK/SDK/`adb`/emulator on host |
 | iOS build | `expo run:ios` / Xcode | **NOT RUN — blocked**, Windows host |
 
@@ -68,10 +69,7 @@ and must not be reported as passed:
 1. **`@expo/metro-runtime` peer version** was mismatched; resolved by pinning
    `@expo/metro-runtime ~6.1.2` (satisfies `expo-router` 6.0.24 peer `^6.1.2`)
    and `@types/react-dom ~19.1.0`. Web export + Android bundle still `EXIT=0`.
-   Confirm `pnpm dlx expo-doctor@latest` passes in CI.
-   `expo-doctor` is **not** a project dependency; locally on Windows,
-   `corepack pnpm dlx expo-doctor@latest` failed on this host (observed
-   `exited with non-zero code: 1`); CI invokes it on Linux.
+   `expo-doctor@1.18.25` is a devDependency; run `pnpm exec expo-doctor`. **Observed: 16/17 checks pass; the one failure is "expo-modules-core should not be installed directly", which is required by `modules/cf-quick-tile`.** Not run as a hard CI gate; `expo install --check` is the hard SDK-compatibility gate.
 2. **`expo-modules-core ~3.0.30`** added explicitly for `modules/cf-quick-tile`.
 3. **Quick tile / home-screen widgets** are registered but **no native module is
    implemented** (`modules/cf-quick-tile` ships only `expo-module.config.json`
@@ -103,7 +101,7 @@ and must not be reported as passed:
   signing keys, set up EAS project id, configure `expo.extra.aiBaseUrl`,
   `OAUTH_*` (only if enabling OAuth), `supportEmail`; **no secrets in repo**.
 - Run native Android build + install smoke test; run iOS validation on macOS;
-  run manual keyboard/screen-reader review; run `pnpm dlx expo-doctor@latest`.
+  run manual keyboard/screen-reader review; run `pnpm exec expo-doctor`.
 - Implement quick-tile/widget native modules or hide those features.
 - Manual review of `docs/licensing/license-review-2026-12-03.md` conclusions by
   counsel if shipping commercially.

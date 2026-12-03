@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-03T14:07:07.178Z",
+    "timestamp": "2026-12-03T16:23:54.446Z",
     "tools": {
       "components": [
         {
@@ -5200,31 +5200,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40jest/diff-sequences@30.5.0",
-      "name": "@jest/diff-sequences",
-      "version": "30.5.0",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40jest/diff-sequences@30.5.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/%40jest/environment@29.7.0",
       "name": "@jest/environment",
       "version": "29.7.0",
@@ -5300,31 +5275,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40jest/expect-utils@30.5.2",
-      "name": "@jest/expect-utils",
-      "version": "30.5.2",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40jest/expect-utils@30.5.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/%40jest/fake-timers@29.7.0",
       "name": "@jest/fake-timers",
       "version": "29.7.0",
@@ -5350,61 +5300,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40jest/get-type@30.5.0",
-      "name": "@jest/get-type",
-      "version": "30.5.0",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40jest/get-type@30.5.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/%40jest/globals@29.7.0",
       "name": "@jest/globals",
       "version": "29.7.0",
       "scope": "excluded",
       "purl": "pkg:npm/%40jest/globals@29.7.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40jest/pattern@30.5.0",
-      "name": "@jest/pattern",
-      "version": "30.5.0",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40jest/pattern@30.5.0",
       "licenses": [
         {
           "license": {
@@ -5455,31 +5355,6 @@
       "version": "29.6.3",
       "scope": "required",
       "purl": "pkg:npm/%40jest/schemas@29.6.3",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40jest/schemas@30.5.0",
-      "name": "@jest/schemas",
-      "version": "30.5.0",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40jest/schemas@30.5.0",
       "licenses": [
         {
           "license": {
@@ -5605,31 +5480,6 @@
       "version": "29.6.3",
       "scope": "required",
       "purl": "pkg:npm/%40jest/types@29.6.3",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/%40jest/types@30.5.1",
-      "name": "@jest/types",
-      "version": "30.5.1",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40jest/types@30.5.1",
       "licenses": [
         {
           "license": {
@@ -7825,31 +7675,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40sinclair/typebox@0.34.52",
-      "name": "@sinclair/typebox",
-      "version": "0.34.52",
-      "scope": "excluded",
-      "purl": "pkg:npm/%40sinclair/typebox@0.34.52",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/%40sinonjs/commons@3.0.1",
       "name": "@sinonjs/commons",
       "version": "3.0.1",
@@ -8225,11 +8050,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/%40types/jest@30.0.0",
+      "bom-ref": "pkg:npm/%40types/jest@29.5.14",
       "name": "@types/jest",
-      "version": "30.0.0",
+      "version": "29.5.14",
       "scope": "excluded",
-      "purl": "pkg:npm/%40types/jest@30.0.0",
+      "purl": "pkg:npm/%40types/jest@29.5.14",
       "licenses": [
         {
           "license": {
@@ -11923,31 +11748,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/ci-info@4.5.0",
-      "name": "ci-info",
-      "version": "4.5.0",
-      "scope": "excluded",
-      "purl": "pkg:npm/ci-info@4.5.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/cjs-module-lexer@1.4.3",
       "name": "cjs-module-lexer",
       "version": "1.4.3",
@@ -15048,31 +14848,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/expect@30.5.2",
-      "name": "expect",
-      "version": "30.5.2",
-      "scope": "excluded",
-      "purl": "pkg:npm/expect@30.5.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/expo@54.0.38",
       "name": "expo",
       "version": "54.0.38",
@@ -15228,6 +15003,31 @@
       "version": "18.0.14",
       "scope": "required",
       "purl": "pkg:npm/expo-constants@18.0.14",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "cloudflarepilot:license-source",
+          "value": "pnpm licenses list"
+        },
+        {
+          "name": "cloudflarepilot:scope-source",
+          "value": "pnpm licenses list --prod"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pkg:npm/expo-doctor@1.18.25",
+      "name": "expo-doctor",
+      "version": "1.18.25",
+      "scope": "excluded",
+      "purl": "pkg:npm/expo-doctor@1.18.25",
       "licenses": [
         {
           "license": {
@@ -15548,11 +15348,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/expo-secure-store@55.0.18",
+      "bom-ref": "pkg:npm/expo-secure-store@15.0.8",
       "name": "expo-secure-store",
-      "version": "55.0.18",
+      "version": "15.0.8",
       "scope": "required",
-      "purl": "pkg:npm/expo-secure-store@55.0.18",
+      "purl": "pkg:npm/expo-secure-store@15.0.8",
       "licenses": [
         {
           "license": {
@@ -19673,31 +19473,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/jest-diff@30.5.2",
-      "name": "jest-diff",
-      "version": "30.5.2",
-      "scope": "excluded",
-      "purl": "pkg:npm/jest-diff@30.5.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/jest-docblock@29.7.0",
       "name": "jest-docblock",
       "version": "29.7.0",
@@ -19923,31 +19698,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/jest-matcher-utils@30.5.2",
-      "name": "jest-matcher-utils",
-      "version": "30.5.2",
-      "scope": "excluded",
-      "purl": "pkg:npm/jest-matcher-utils@30.5.2",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/jest-message-util@29.7.0",
       "name": "jest-message-util",
       "version": "29.7.0",
@@ -19973,61 +19723,11 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/jest-message-util@30.5.1",
-      "name": "jest-message-util",
-      "version": "30.5.1",
-      "scope": "excluded",
-      "purl": "pkg:npm/jest-message-util@30.5.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/jest-mock@29.7.0",
       "name": "jest-mock",
       "version": "29.7.0",
       "scope": "required",
       "purl": "pkg:npm/jest-mock@29.7.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/jest-mock@30.5.2",
-      "name": "jest-mock",
-      "version": "30.5.2",
-      "scope": "excluded",
-      "purl": "pkg:npm/jest-mock@30.5.2",
       "licenses": [
         {
           "license": {
@@ -20078,31 +19778,6 @@
       "version": "29.6.3",
       "scope": "required",
       "purl": "pkg:npm/jest-regex-util@29.6.3",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/jest-regex-util@30.5.0",
-      "name": "jest-regex-util",
-      "version": "30.5.0",
-      "scope": "excluded",
-      "purl": "pkg:npm/jest-regex-util@30.5.0",
       "licenses": [
         {
           "license": {
@@ -20253,31 +19928,6 @@
       "version": "29.7.0",
       "scope": "required",
       "purl": "pkg:npm/jest-util@29.7.0",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
-      "bom-ref": "pkg:npm/jest-util@30.5.1",
-      "name": "jest-util",
-      "version": "30.5.1",
-      "scope": "excluded",
-      "purl": "pkg:npm/jest-util@30.5.1",
       "licenses": [
         {
           "license": {
@@ -25146,31 +24796,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/pretty-format@30.5.1",
-      "name": "pretty-format",
-      "version": "30.5.1",
-      "scope": "excluded",
-      "purl": "pkg:npm/pretty-format@30.5.1",
-      "licenses": [
-        {
-          "license": {
-            "id": "MIT"
-          }
-        }
-      ],
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "pnpm licenses list"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/proc-log@4.2.0",
       "name": "proc-log",
       "version": "4.2.0",
@@ -25772,21 +25397,21 @@
       "version": "18.3.1",
       "scope": "required",
       "purl": "pkg:npm/react-is@18.3.1",
-      "properties": [
-        {
-          "name": "cloudflarepilot:license-source",
-          "value": "npm registry metadata"
-        },
-        {
-          "name": "cloudflarepilot:scope-source",
-          "value": "pnpm licenses list --prod"
-        }
-      ],
       "licenses": [
         {
           "license": {
             "id": "MIT"
           }
+        }
+      ],
+      "properties": [
+        {
+          "name": "cloudflarepilot:license-source",
+          "value": "pnpm licenses list"
+        },
+        {
+          "name": "cloudflarepilot:scope-source",
+          "value": "pnpm licenses list --prod"
         }
       ]
     },
@@ -32140,10 +31765,6 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/%40jest/expect-utils@30.5.2?package-id=61e95934073424ec",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:npm/%40jest/expect@29.7.0?package-id=ccf3680e39938f59",
       "dependsOn": []
     },
@@ -32156,19 +31777,11 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/%40jest/pattern@30.5.0?package-id=a9ec6d6a9981bf76",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:npm/%40jest/reporters@29.7.0?package-id=d221bdc01ee7628d",
       "dependsOn": []
     },
     {
       "ref": "pkg:npm/%40jest/schemas@29.6.3?package-id=48e008d0f0eb6935",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:npm/%40jest/schemas@30.5.0?package-id=12cdf3ca53cf725a",
       "dependsOn": []
     },
     {
@@ -32189,10 +31802,6 @@
     },
     {
       "ref": "pkg:npm/%40jest/types@29.6.3?package-id=9b53114dc625c605",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:npm/%40jest/types@30.5.1?package-id=a4e40960b6fe72bf",
       "dependsOn": []
     },
     {
@@ -32420,7 +32029,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/%40types/jest@30.0.0?package-id=36b6e579009f69ae",
+      "ref": "pkg:npm/%40types/jest@29.5.14?package-id=767c9a7c913a94b0",
       "dependsOn": []
     },
     {
@@ -32976,10 +32585,6 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/expect@30.5.2?package-id=278fa88a38b87ede",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:npm/expo-application@7.0.8?package-id=024baa99db8e7a25",
       "dependsOn": []
     },
@@ -33052,7 +32657,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/expo-secure-store@55.0.18?package-id=9c0a666f2662124f",
+      "ref": "pkg:npm/expo-secure-store@15.0.8?package-id=e356479888ebdad6",
       "dependsOn": []
     },
     {
@@ -33420,10 +33025,6 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/jest-diff@30.5.2?package-id=93044d0b2dfd1bf8",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:npm/jest-docblock@29.7.0?package-id=f893b3fb7b9de34a",
       "dependsOn": []
     },
@@ -33456,23 +33057,11 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/jest-matcher-utils@30.5.2?package-id=d6ded44fefc1dd72",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:npm/jest-message-util@29.7.0?package-id=7862bed833849a5c",
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/jest-message-util@30.5.1?package-id=801db9c10362b636",
-      "dependsOn": []
-    },
-    {
       "ref": "pkg:npm/jest-mock@29.7.0?package-id=d0ef857d40b7362f",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:npm/jest-mock@30.5.2?package-id=1f7a28b059f016fa",
       "dependsOn": []
     },
     {
@@ -33497,10 +33086,6 @@
     },
     {
       "ref": "pkg:npm/jest-util@29.7.0?package-id=8e1d5f05d48811b3",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:npm/jest-util@30.5.1?package-id=a061d75c9d7d397e",
       "dependsOn": []
     },
     {
@@ -33949,10 +33534,6 @@
     },
     {
       "ref": "pkg:npm/pretty-format@29.7.0?package-id=d26132c8f5172c91",
-      "dependsOn": []
-    },
-    {
-      "ref": "pkg:npm/pretty-format@30.5.1?package-id=c85276ab44cb8407",
       "dependsOn": []
     },
     {

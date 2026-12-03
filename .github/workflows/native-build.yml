@@ -196,7 +196,7 @@ jobs:
   # Still no production deploy, no package-registry publish, no signing, no secrets.
   release:
     name: Tag + GitHub Release
-    needs: [android, ios]
+    needs: [guard, android, ios]
     # Only when every requested native job succeeded (skipped platforms count as ok).
     if: >-
       always() &&

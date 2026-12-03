@@ -18,7 +18,7 @@ jobs:
   validate:
     name: Typecheck and build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,9 +32,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.13.1
+          cache: pnpm
 
       - name: Install dependencies
+        # Temporary until a reviewed pnpm-lock.yaml is committed.
         run: pnpm install --no-frozen-lockfile
+
+      - name: Validate Expo SDK package compatibility
+        working-directory: apps/mobile
+        run: pnpm exec expo install --check
+
+      - name: Run Expo Doctor
+        working-directory: apps/mobile
+        run: pnpm dlx expo-doctor@latest
 
       - name: Typecheck workspace
         run: pnpm typecheck

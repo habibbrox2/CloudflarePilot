@@ -208,7 +208,6 @@ jobs:
       needs.android.result != 'cancelled' && needs.ios.result != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: native-build
     permissions:
       contents: write
     steps:
@@ -223,28 +222,26 @@ jobs:
           path: dist/native
         continue-on-error: true
 
-      - name: Resolve tag
+      - name: Auto version bump + tag
         id: tag
         run: |
           set -euo pipefail
-          VERSION="$(node -p "require('./apps/mobile/app.json').expo.version || '0.0.0'" 2>/dev/null || echo 0.0.0)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          NEXT="$(node scripts/bump-version.mjs | sed -n 's/^next=//p')"
+          test -n "$NEXT"
+          TAG="v${NEXT}"
           SHORT="${GITHUB_SHA::8}"
-          TAG="v${VERSION}-${SHORT}"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "name=CloudflarePilot v${VERSION} (${SHORT})" >> "$GITHUB_OUTPUT"
-
-      - name: Create git tag
-        run: |
-          set -euo pipefail
-          if git rev-parse -q --verify "refs/tags/${{ steps.tag.outputs.tag }}" >/dev/null; then
-            echo "tag ${{ steps.tag.outputs.tag }} already exists; skipping tag creation"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git tag -a "${{ steps.tag.outputs.tag }}" -m "${{ steps.tag.outputs.name }}"
-            git push origin "${{ steps.tag.outputs.tag }}"
-          fi
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "name=CloudflarePilot v${NEXT}" >> "$GITHUB_OUTPUT"
+          # commit version bump (apps/mobile/app.json + versionCode + package.json)
+          git add apps/mobile/app.json apps/mobile/package.json
+          git commit -m "chore(release): bump version to ${NEXT} [skip ci]" || echo "nothing to commit"
+          git push origin HEAD:${GITHUB_REF#refs/heads/}
+          # annotated tag on the bumped commit
+          git tag -a "$TAG" -m "CloudflarePilot v${NEXT}"
+          git push origin "$TAG"
 
       - name: Create GitHub Release
         env:
@@ -252,7 +249,7 @@ jobs:
         run: |
           set -euo pipefail
           NOTES="docs/release/release-readiness.md"
-          ARGS=( --title "${{ steps.tag.outputs.name }}" --tag "${{ steps.tag.outputs.tag }}" --target "${GITHUB_SHA}" )
+          ARGS=( --title "${{ steps.tag.outputs.name }}" --tag "${{ steps.tag.outputs.tag }}" )
           if [ -f "$NOTES" ]; then ARGS+=( --notes-file "$NOTES" ); else ARGS+=( --notes "Native build validation for ${{ steps.tag.outputs.tag }}" ); fi
           # attach any downloaded native artifacts, if present
           if [ -d dist/native ] && [ "$(find dist/native -type f 2>/dev/null | head -n1)" ]; then

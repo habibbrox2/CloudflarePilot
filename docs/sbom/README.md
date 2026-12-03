@@ -6,10 +6,10 @@ foundation. It is a CycloneDX 1.6 JSON document.
 ## Contents
 
 - Project identity: `CloudflarePilot` 0.1.0, MIT, VCS reference to this repository.
-- 1248 npm components resolved from the committed `pnpm-lock.yaml`.
+- 1252 npm components resolved from the committed `pnpm-lock.yaml`.
   - 780 marked `scope: required` (production dependency graph).
   - 483 marked `scope: excluded` (development-only).
-- Package URLs (`pkg:npm/...`) and license identifiers for 1248 of 1248
+- Package URLs (`pkg:npm/...`) and license identifiers for 1252 of 1252
   components (100%).
 - Dependency relationships restricted to components present in the document.
 

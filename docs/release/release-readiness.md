@@ -28,7 +28,7 @@ document is a handoff, not a claim of production readiness.
   **18 tests**, `pnpm typecheck`, ESLint **0 errors**. Mobile tests cover
   authorization, validation, failure paths.
 - **Licensing**: MIT + upstream attribution; special-license review; CycloneDX
-  1.6 SBOM **1248 components, 100 % license coverage, schema-validated**.
+  1.6 SBOM **1252 components, 100 % license coverage, schema-validated**.
   See `docs/licensing/`, `docs/sbom/`, `THIRD_PARTY_NOTICES.md`, `NOTICE`.
 - **CI**: `.github/workflows/ci.yml` `validate` + `web-a11y`, no automatic
   production deployment; **all release workflows manual and approval-gated**.
@@ -50,7 +50,7 @@ document is a handoff, not a claim of production readiness.
 | Expo SDK check | `expo install --check` | `EXIT=0`, "Dependencies are up to date" |
 | Expo Doctor | `pnpm exec expo-doctor` | `expo-doctor@1.18.25` devDependency; **16/17 checks pass**; only failure is expo-modules-core-direct-install (required by `modules/cf-quick-tile`). Not a hard CI gate. `expo-doctor` runs `node expo/bin/cli`; it requires `pnpm exec`, not `pnpm dlx`, in this pnpm layout |
 | Vulnerability audit | `pnpm audit --audit-level=high` / `low` | **0 un-ignored advisories**; exit 0. `pnpm` reports `2 vulnerabilities found Severity: 2 high (2 ignored)` for `image-size@1.2.1` (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr) which are explicitly ignored in `package.json` `pnpm.auditConfig.ignoreGhsas`. `image-size` is **build-time only** (metro@0.83.3 asset sizing, called synchronously on app-owned image assets, never on network input); patched `image-size@2.0.3` is async and incompatible with metro 0.83.3, and the Android bundle is verified to still export. Re-open when metro supports image-size v2. **No advisories** in shipped runtime packages |
-| SBOM | `node scripts/generate-sbom.mjs` | 1248 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
+| SBOM | `node scripts/generate-sbom.mjs` | 1252 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
 | Native Android build | `expo run:android` / Gradle | **NOT RUN — blocked**, no JDK/SDK/`adb`/emulator on host |
 | iOS build | `expo run:ios` / Xcode | **NOT RUN — blocked**, Windows host |
 

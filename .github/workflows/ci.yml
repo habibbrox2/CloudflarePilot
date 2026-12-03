@@ -95,12 +95,10 @@ jobs:
       - name: Bundle Android application
         run: pnpm --filter @cloudflarepilot/mobile exec expo export --platform android
 
-      - name: Audit licenses for each workspace package
+      - name: Audit complete dependency graph licenses
         run: |
           mkdir -p license-reports
-          pnpm dlx license-checker@25.0.1 --json --start apps/mobile > license-reports/mobile.json
-          pnpm dlx license-checker@25.0.1 --json --start apps/web > license-reports/web.json
-          pnpm dlx license-checker@25.0.1 --json --start packages/domain > license-reports/domain.json
+          pnpm dlx pnpm@11.28.0 licenses list --json --recursive > license-reports/all.json
 
       - name: Upload dependency license reports
         if: always() && hashFiles('license-reports/*.json') != ''

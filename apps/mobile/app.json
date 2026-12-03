@@ -12,10 +12,7 @@
       "supportsTablet": true
     },
     "android": {
-      "package": "online.broxlab.cloudflarepilot",
-      "adaptiveIcon": {
-        "backgroundColor": "#0B1020"
-      }
+      "package": "online.broxlab.cloudflarepilot"
     },
     "web": {
       "bundler": "metro",

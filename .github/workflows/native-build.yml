@@ -112,7 +112,7 @@ jobs:
             echo "CLFL_RELEASE_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}"
           } > apps/mobile/android/clfl-signing.properties
           chmod 600 apps/mobile/android/clfl-signing.properties
-          node scripts/android-signing.mjs
+          node scripts/android-signing.mjs apps/mobile/android
 
       - name: Gradle assembleRelease (signed)
         working-directory: apps/mobile/android

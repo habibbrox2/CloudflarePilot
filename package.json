@@ -1,0 +1,23 @@
+{
+  "name": "cloudflarepilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent cross-platform Cloudflare management application",
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.2",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev:mobile": "pnpm --filter @cloudflarepilot/mobile start",
+    "dev:web": "pnpm --filter @cloudflarepilot/web dev",
+    "build:web": "pnpm --filter @cloudflarepilot/web build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint"
+  },
+  "pnpm": {
+    "overrides": {
+      "minimatch": ">=10.0.1"
+    }
+  }
+}

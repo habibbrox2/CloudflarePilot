@@ -8,7 +8,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const root = resolve(process.cwd());
+const root = resolve(process.cwd(), process.argv[2] ?? ".");
 const gradle = resolve(root, "app/build.gradle");
 const propsPath = resolve(root, "clfl-signing.properties");
 

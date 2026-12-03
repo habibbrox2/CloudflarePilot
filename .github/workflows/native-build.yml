@@ -85,15 +85,43 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
 
-      - name: Gradle assembleDebug
-        working-directory: apps/mobile/android
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Android signing (fail closed)
+        # No keystore is stored in the repository. Secrets come from the
+        # `native-build` GitHub Environment. Nothing here prints secret values.
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
+            echo "::error::Android signing keystore secrets are not set. Create a keystore and set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD as GitHub secrets on the native-build environment. See docs/release/signing.md. Refusing to build unsigned."
+            exit 1
+          fi
+          # restore keystore to a temp path outside the repo (never committed)
+          KEYSTORE="${RUNNER_TEMP}/cloudflarepilot-release.keystore"
+          printf %s "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE}"
+          test -s "${KEYSTORE}"
+          # pass to gradle via a generated properties file outside the repo
+          {
+            echo "CLFL_RELEASE_STORE_FILE=${KEYSTORE}"
+            echo "CLFL_RELEASE_STORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
+            echo "CLFL_RELEASE_KEY_ALIAS=${ANDROID_KEY_ALIAS}"
+            echo "CLFL_RELEASE_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}"
+          } > apps/mobile/android/clfl-signing.properties
+          chmod 600 apps/mobile/android/clfl-signing.properties
+          node scripts/android-signing.mjs
 
-      - name: Upload Android debug APK
+      - name: Gradle assembleRelease (signed)
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Upload Android signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-debug-apk
-          path: apps/mobile/android/app/build/outputs/apk/debug/*.apk
+          name: android-release-apk
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -155,3 +183,79 @@ jobs:
           PROD="$(find "$HOME/Library/Developer/Xcode/DerivedData" -name 'CloudflarePilot.app' -type d 2>/dev/null | head -n1)"
           echo "product=$PROD"
           test -n "$PROD"
+
+      - name: Upload iOS app artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-app
+          path: ~/Library/Developer/Xcode/DerivedData/*/Build/Products/Debug-iphonesimulator/CloudflarePilot.app
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Auto release with tag AFTER a successful approval-gated native build.
+  # Still no production deploy, no package-registry publish, no signing, no secrets.
+  release:
+    name: Tag + GitHub Release
+    needs: [android, ios]
+    # Only when every requested native job succeeded (skipped platforms count as ok).
+    if: >-
+      always() &&
+      needs.guard.result == 'success' &&
+      (needs.android.result == 'success' || needs.android.result == 'skipped') &&
+      (needs.ios.result == 'success' || needs.ios.result == 'skipped') &&
+      needs.android.result != 'failure' && needs.ios.result != 'failure' &&
+      needs.android.result != 'cancelled' && needs.ios.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: native-build
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Download native artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/native
+        continue-on-error: true
+
+      - name: Resolve tag
+        id: tag
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./apps/mobile/app.json').expo.version || '0.0.0'" 2>/dev/null || echo 0.0.0)"
+          SHORT="${GITHUB_SHA::8}"
+          TAG="v${VERSION}-${SHORT}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=CloudflarePilot v${VERSION} (${SHORT})" >> "$GITHUB_OUTPUT"
+
+      - name: Create git tag
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${{ steps.tag.outputs.tag }}" >/dev/null; then
+            echo "tag ${{ steps.tag.outputs.tag }} already exists; skipping tag creation"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "${{ steps.tag.outputs.tag }}" -m "${{ steps.tag.outputs.name }}"
+            git push origin "${{ steps.tag.outputs.tag }}"
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES="docs/release/release-readiness.md"
+          ARGS=( --title "${{ steps.tag.outputs.name }}" --tag "${{ steps.tag.outputs.tag }}" --target "${GITHUB_SHA}" )
+          if [ -f "$NOTES" ]; then ARGS+=( --notes-file "$NOTES" ); else ARGS+=( --notes "Native build validation for ${{ steps.tag.outputs.tag }}" ); fi
+          # attach any downloaded native artifacts, if present
+          if [ -d dist/native ] && [ "$(find dist/native -type f 2>/dev/null | head -n1)" ]; then
+            find dist/native -type f -print0 | xargs -0 -I {} echo {}
+            while IFS= read -r -d '' f; do ARGS+=( "$f" ); done < <(find dist/native -type f -print0)
+          fi
+          gh release create "${ARGS[@]}"

@@ -49,6 +49,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Setup Gradle (cache)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: wrapper
+
       - name: Require committed lockfile
         run: test -f pnpm-lock.yaml
 
@@ -67,7 +72,11 @@ jobs:
           NODE_ENV: production
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          # retry once to absorb transient Maven 429 / network errors
+          if ! ./gradlew assembleDebug --no-daemon; then
+            echo "assembleDebug failed; retrying once" >&2
+            ./gradlew assembleDebug --no-daemon
+          fi
 
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4

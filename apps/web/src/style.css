@@ -1,0 +1,30 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  background: #0b1020;
+  color: #f4f7ff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+* { box-sizing: border-box; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background: radial-gradient(ellipse at 80% 10%, rgb(102 217 255 / 12%), transparent 45%), #0b1020;
+}
+.shell { width: min(100% - 48px, 760px); margin: 0 auto; padding: 15vh 0 48px; }
+.eyebrow { color: #66d9ff; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+h1 { margin: 12px 0; font-size: clamp(2.2rem, 7vw, 4rem); }
+.subtitle { color: #aab6d3; font-size: 1.1rem; line-height: 1.6; }
+.capabilities { display: grid; gap: 18px; margin-top: 36px; padding: 24px; border: 1px solid #263552; border-radius: 18px; background: #141d33; }
+.capability { display: flex; align-items: center; gap: 12px; }
+.capability span { width: 8px; height: 8px; border-radius: 50%; background: #66d9ff; }
+.locales { margin-top: 28px; color: #9c8bff; font-weight: 600; }
+footer { margin-top: 56px; color: #74819f; font-size: 0.75rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .shell { animation: enter 450ms ease-out both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+}

@@ -7,18 +7,18 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  validate:
-    name: Typecheck and build
+  lockfile:
+    name: Generate and commit workspace lockfile
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -33,12 +33,10 @@ jobs:
         with:
           node-version: 22.13.1
 
-      - name: Generate deterministic workspace lockfile
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Generate lockfile without executing package scripts
         run: pnpm install --lockfile-only --ignore-scripts
 
-      - name: Commit generated lockfile
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: Commit lockfile when changed
         run: |
           if [ -n "$(git status --porcelain pnpm-lock.yaml)" ]; then
             git config user.name "github-actions[bot]"
@@ -47,6 +45,33 @@ jobs:
             git commit -m "chore: add pnpm workspace lockfile"
             git push origin HEAD:main
           fi
+
+  validate:
+    name: Typecheck and build
+    needs: [lockfile]
+    if: always() && (needs.lockfile.result == 'success' || needs.lockfile.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout latest main or pull request revision
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main' || github.sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.13.1
+
+      - name: Require committed lockfile
+        run: test -f pnpm-lock.yaml
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts

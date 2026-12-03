@@ -72,7 +72,7 @@ The lockfile-aware `pnpm licenses list --json --recursive` scan enumerated 469 r
 | `node-forge` | BSD-3-Clause OR GPL-2.0 | Confirm the BSD-3-Clause option is applicable to the exact distributed package and retain its notice |
 | `caniuse-lite` | CC-BY-4.0 | Preserve attribution in the distributed notices where required |
 | `big-integer`, `stream-buffers` | Unlicense | Verify package license text and distribution treatment |
-| `graceful-fs`, `minimatch`, `sax`, `minimatch@11.0.8` | BlueOak-1.0.0 | Review license terms and include required notices |
+| `@isaacs/nonrecursive-glob-match`, `graceful-fs`, `minimatch@11.0.8`, `sax` | BlueOak-1.0.0 | Review license terms and include required notices |
 | `argparse` | Python-2.0 | Preserve the package's license notice |
 
 ## Limitations and remaining release gates

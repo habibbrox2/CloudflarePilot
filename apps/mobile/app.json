@@ -6,7 +6,6 @@
     "scheme": "cloudflarepilot",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "bundleIdentifier": "online.broxlab.cloudflarepilot",
       "supportsTablet": true

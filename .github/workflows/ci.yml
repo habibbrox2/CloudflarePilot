@@ -129,7 +129,7 @@ jobs:
     name: Web smoke, accessibility, and responsive
     needs: [lockfile]
     if: always() && (needs.lockfile.result == 'success' || needs.lockfile.result == 'skipped')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -154,7 +154,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Install Chromium for Playwright
-        run: pnpm --filter @cloudflarepilot/web exec playwright install --with-deps chromium
+        run: pnpm --filter @cloudflarepilot/web exec playwright install chromium
 
       - name: Build Web
         run: pnpm build:web

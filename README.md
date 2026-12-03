@@ -20,8 +20,33 @@ This repository uses a workspace-based modular monolith:
 - `apps/mobile` — Expo application for Android and iOS
 - `apps/web` — browser application
 - `packages/*` — shared domain, API, storage, UI, and feature modules
-- `services/cloudflare-api` — Cloudflare Worker API facade
+- `services/cloudflare-api` — Cloudflare Worker API facade (planned)
 - `docs` — architecture, security, licensing, API, and release documentation
+
+## Prerequisites
+
+- Node.js 22.13 or newer
+- pnpm 10.28.2 (Corepack or the official pnpm installer)
+- Android Studio for local Android native builds
+- Xcode on macOS for local iOS native builds
+
+## Getting started
+
+```sh
+pnpm install
+pnpm dev:web
+pnpm dev:mobile
+```
+
+Useful validation commands:
+
+```sh
+pnpm typecheck
+pnpm build:web
+pnpm --filter @cloudflarepilot/mobile exec expo export --platform android
+```
+
+A reviewed `pnpm-lock.yaml` is not yet committed. Dependency resolution and license inventory are pending the first connected development environment; do not use this initial scaffold as a production release.
 
 ## Security principles
 
@@ -35,11 +60,7 @@ This repository uses a workspace-based modular monolith:
 
 ## Development status
 
-M1 foundation is being established. Platform builds, Cloudflare API integration, AI backend, and offline synchronization are not considered production-ready until their dedicated milestones and tests are complete.
-
-## Getting started
-
-Prerequisites and workspace commands will be documented as the application packages are introduced.
+M1 workspace and application shells are committed. Platform builds, Cloudflare API integration, AI backend, and offline synchronization are not production-ready until their dedicated milestones and tests are complete. See [M1 checklist](docs/release/m1-checklist.md).
 
 ## Licensing and attribution
 

@@ -95,6 +95,9 @@ jobs:
       - name: Bundle Android application
         run: pnpm --filter @cloudflarepilot/mobile exec expo export --platform android
 
+      - name: Audit dependency vulnerabilities
+        run: pnpm audit --audit-level=high
+
       - name: Audit complete dependency graph licenses
         run: |
           mkdir -p license-reports

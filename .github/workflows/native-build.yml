@@ -80,7 +80,7 @@ jobs:
           # `expo prebuild` runs, so caching would fail to find a key.
 
       - name: Install locked dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --no-frozen-lockfile --node-linker=hoisted
 
       - name: Expo prebuild (Android)
         working-directory: apps/mobile

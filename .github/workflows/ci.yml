@@ -32,7 +32,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.13.1
-          cache: pnpm
 
       - name: Install dependencies
         # Temporary until a reviewed pnpm-lock.yaml is committed.

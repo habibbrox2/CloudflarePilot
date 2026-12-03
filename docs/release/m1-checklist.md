@@ -12,6 +12,7 @@
 - [ ] Run dependency/license audit against resolved package versions
 - [ ] Run mobile typecheck and Android build
 - [ ] Run web typecheck, production build, and browser smoke test
-- [ ] Add CI workflows with no automatic production deployment
+- [x] Add CI workflow with no automatic production deployment
+- [ ] Execute CI and resolve any reported failures
 - [ ] Validate accessibility and responsive layouts
 - [ ] Review app identifiers and store metadata before release

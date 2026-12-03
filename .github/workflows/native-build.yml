@@ -72,11 +72,12 @@ jobs:
           package-manager-cache: false
 
       - name: Setup JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
+          # NOTE: no `cache: gradle` — gradle files only exist after
+          # `expo prebuild` runs, so caching would fail to find a key.
 
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts

@@ -26,7 +26,7 @@
 - [ ] Run iOS build validation — **blocked: Windows host, no macOS/Xcode; not passed**
 - [x] Review app identifiers and store metadata before release (see pp-identifier-and-store-metadata.md; store listing, signing, privacy policy, and native-manifest verification remain pre-release requirements)
 
-Latest successful validation: [CI Run #24](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47103091647).
+Latest successful validation: [CI Run #47150781957](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47150781957) (PR #1, migration/cfmobile-baseline-clean; Typecheck and build + Web smoke, accessibility, and responsive green).
 License inventory: [Dependency audit report](../licensing/dependency-audit-2026-12-03.md).
 Special-license review: [License review](../licensing/license-review-2026-12-03.md).
 Release SBOM: [CycloneDX SBOM](../sbom/cloudflarepilot-0.1.0.cdx.json).

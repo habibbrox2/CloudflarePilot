@@ -32,6 +32,7 @@ document is a handoff, not a claim of production readiness.
   See `docs/licensing/`, `docs/sbom/`, `THIRD_PARTY_NOTICES.md`, `NOTICE`.
 - **CI**: `.github/workflows/ci.yml` `validate` + `web-a11y`, no automatic
   production deployment; **all release workflows manual and approval-gated**.
+  **Observed green on PR #1**: CI run 47150781957.
 
 ## Verification performed on this host (observed output)
 

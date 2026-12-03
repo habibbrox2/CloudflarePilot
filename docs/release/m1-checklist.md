@@ -10,6 +10,8 @@
 - [x] Add project license and third-party notice policy
 - [x] Generate and commit pnpm lockfile
 - [x] Run dependency/license inventory against resolved package versions
+- [x] Run dependency vulnerability audit and remediate both Moderate minimatch advisories
+- [x] Verify zero remaining advisories across all severity levels
 - [x] Archive dependency license report in GitHub Actions
 - [ ] Manually inspect special-license package files and bundled asset notices
 - [ ] Generate and review a release SBOM
@@ -24,5 +26,5 @@
 - [ ] Run iOS build validation
 - [ ] Review app identifiers and store metadata before release
 
-Latest successful validation: [CI Run #19](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47102170495).
+Latest successful validation: [CI Run #24](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47103091647).
 License inventory: [Dependency audit report](../licensing/dependency-audit-2026-12-03.md).

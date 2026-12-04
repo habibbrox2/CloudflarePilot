@@ -15,7 +15,6 @@ import { promptReport } from '@/components/ui/error-report';
 import { useAuth } from '@/contexts/auth';
 import { Spacing, FontSize, Radius, CF } from '@/constants/theme';
 import * as ai from '@/services/ai';
-import { useAiQuota } from '@/services/ai-subscription';
 import { ACTION_REGISTRY, executeAction, missingContext } from '@/services/ai-actions';
 import i18n from '@/i18n';
 
@@ -92,7 +91,6 @@ export default function AiChatScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { accountId, accounts } = useAuth();
-  const { quota } = useAiQuota();
   const headerHeight = useHeaderHeight();
 
   const [showPaywall, setShowPaywall] = useState(false);
@@ -144,7 +142,6 @@ export default function AiChatScreen() {
   const send = async (override?: string) => {
     const text = (override ?? input).trim();
     if (!text || sending) return;
-    if (quota?.tier !== 'pro') { setShowPaywall(true); return; }
 
     const userItem: ChatItem = { id: nextId(), role: 'user', content: text };
     const history = [...items, userItem];
@@ -275,22 +272,6 @@ export default function AiChatScreen() {
       </View>
     );
   };
-
-  if (quota?.tier !== 'pro') {
-    return (
-      <>
-        <View style={[styles.lockedContainer, { backgroundColor: colors.background }]}>
-          <Orb size={76}><Icon name="sparkles" size={34} color="#FFF" /></Orb>
-          <Text style={[styles.heroTitle, { color: colors.text }]}>{t('ai_chat.locked_title')}</Text>
-          <Text style={[styles.heroSub, { color: colors.textSecondary }]}>{t('ai_chat.locked_body')}</Text>
-          <TouchableOpacity style={[styles.unlockBtn, { backgroundColor: colors.primary }]} onPress={() => setShowPaywall(true)}>
-            <Text style={styles.unlockBtnText}>{t('ai_plan.upgrade')}</Text>
-          </TouchableOpacity>
-        </View>
-        <AiPaywall visible={showPaywall} onClose={() => setShowPaywall(false)} />
-      </>
-    );
-  }
 
   if (!ai.AI_CONFIGURED) {
     return (
@@ -551,9 +532,4 @@ const styles = StyleSheet.create({
   },
   input: { flex: 1, fontSize: FontSize.md, maxHeight: 110, minHeight: 40, paddingVertical: 9 },
   sendIdle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-
-  // Locked
-  lockedContainer: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
-  unlockBtn: { paddingHorizontal: Spacing.xxl, height: 46, justifyContent: 'center', borderRadius: Radius.full, marginTop: Spacing.xl },
-  unlockBtnText: { color: '#FFF', fontWeight: '600', fontSize: FontSize.md },
 });

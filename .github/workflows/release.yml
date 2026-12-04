@@ -156,8 +156,15 @@ jobs:
           )
           # Build APK + AAB in one Gradle invocation so the task graph/configuration
           # is shared (faster than two separate invocations); --parallel lets
-          # independent module tasks run concurrently.
-          ./gradlew --no-daemon --parallel assembleRelease bundleRelease "${SIGNING[@]}"
+          # independent module tasks run concurrently. Retry once to absorb
+          # transient Maven Central 429 / network errors.
+          build() {
+            ./gradlew --no-daemon --parallel assembleRelease bundleRelease "${SIGNING[@]}"
+          }
+          if ! build; then
+            echo "Gradle release build failed; retrying once" >&2
+            build
+          fi
 
       - name: Verify signed artifacts + SHA-256 checksums
         if: ${{ inputs.build_android }}

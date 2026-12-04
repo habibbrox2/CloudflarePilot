@@ -75,7 +75,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          # NOTE: no `cache: gradle` Ã¢â‚¬â€ gradle files only exist after
+          # NOTE: no cache: gradle - gradle files only exist after
           # `expo prebuild` runs, so caching would fail to find a key.
 
       - name: Install locked dependencies

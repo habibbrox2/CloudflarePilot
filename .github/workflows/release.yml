@@ -123,7 +123,7 @@ jobs:
           printf '%s' "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${keystore_path}"
           echo "KEYSTORE_PATH=${keystore_path}" >> "$GITHUB_ENV"
 
-      - name: Build signed Android release APK
+      - name: Build signed Android release (APK + AAB)
         if: ${{ inputs.build_android }}
         working-directory: apps/mobile/android
         shell: bash
@@ -136,11 +136,28 @@ jobs:
           set -euo pipefail
           chmod +x ./gradlew
           # Android Gradle Plugin signing injection; no secret is printed.
-          ./gradlew assembleRelease --no-daemon \
-            -Pandroid.injected.signing.store.file="${KEYSTORE_PATH}" \
-            -Pandroid.injected.signing.store.password="${KEYSTORE_PASSWORD}" \
-            -Pandroid.injected.signing.key.alias="${KEY_ALIAS}" \
-            -Pandroid.injected.signing.key.password="${KEY_PASSWORD}"
+          SIGNING=(
+            "-Pandroid.injected.signing.store.file=${KEYSTORE_PATH}"
+            "-Pandroid.injected.signing.store.type=PKCS12"
+            "-Pandroid.injected.signing.store.password=${KEYSTORE_PASSWORD}"
+            "-Pandroid.injected.signing.key.alias=${KEY_ALIAS}"
+            "-Pandroid.injected.signing.key.password=${KEY_PASSWORD}"
+          )
+          # signed APK (direct distribution)
+          ./gradlew assembleRelease --no-daemon "${SIGNING[@]}"
+          # signed AAB (Google Play)
+          ./gradlew bundleRelease --no-daemon "${SIGNING[@]}"
+
+      - name: Verify signed artifacts + SHA-256 checksums
+        if: ${{ inputs.build_android }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          AAB="apps/mobile/android/app/build/outputs/bundle/release/app-release.aab"
+          node scripts/verify-android-artifacts.mjs "${APK}" "${AAB}"
+          (cd "$(dirname "${APK}")" && sha256sum "$(basename "${APK}")") > "${APK}.sha256"
+          (cd "$(dirname "${AAB}")" && sha256sum "$(basename "${AAB}")") > "${AAB}.sha256"
 
       - name: Remove temporary keystore
         if: ${{ always() && inputs.build_android }}
@@ -172,6 +189,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
           APK_PATH: apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+          AAB_PATH: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
         run: |
           set -euo pipefail
           notes_file="${RUNNER_TEMP}/release-notes.md"
@@ -184,6 +202,12 @@ jobs:
           if [ -f "${APK_PATH}" ]; then
             assets+=("${APK_PATH}")
           fi
+          if [ -f "${AAB_PATH}" ]; then
+            assets+=("${AAB_PATH}")
+          fi
+          for extra in "${APK_PATH}.sha256" "${AAB_PATH}.sha256"; do
+            if [ -f "${extra}" ]; then assets+=("${extra}"); fi
+          done
           gh release create "${TAG}" \
             --title "${TAG}" \
             --notes-file "${notes_file}" \

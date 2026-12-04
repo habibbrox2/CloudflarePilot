@@ -1,14 +1,13 @@
-# Manual, approval-gated NATIVE build validation.
+# Manual, approval-gated NATIVE build validation ONLY.
 #
-# This workflow is NEVER run automatically: it only runs on `workflow_dispatch`.
-# It builds debug/unsigned artifacts to prove the native toolchains work. It does
-# NOT create a store release, does NOT sign for distribution, does NOT deploy,
-# does NOT upload to Play/App Store, and uses NO secrets.
+# NEVER runs automatically; only workflow_dispatch. Proves native toolchains
+# work with UNSIGNED debug artifacts. Does NOT create a git tag, GitHub
+# Release, store release, signed production artifact, or deploy, and uses NO
+# production signing secrets. Production release is ONLY release.yml.
 #
-# "approval-gated": run only after explicit human confirmation. For hard
-# approval, create a GitHub Environment named `native-build` with required
-# reviewers in repository settings; jobs below reference it. Additionally the
-# caller must type `build` in the `confirm` input.
+# approval-gated: run only after explicit human confirmation. For hard
+# approval, create a GitHub Environment named native-build with required
+# reviewers; jobs reference it. Caller must type build in confirm.
 name: Native build validation (manual)
 
 on:
@@ -76,7 +75,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          # NOTE: no `cache: gradle` — gradle files only exist after
+          # NOTE: no cache: gradle - gradle files only exist after
           # `expo prebuild` runs, so caching would fail to find a key.
 
       - name: Install locked dependencies
@@ -88,43 +87,15 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
 
-      - name: Android signing (fail closed)
-        # No keystore is stored in the repository. Secrets come from the
-        # `native-build` GitHub Environment. Nothing here prints secret values.
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          if [ -z "${ANDROID_KEYSTORE_BASE64}" ] || [ -z "${ANDROID_KEYSTORE_PASSWORD}" ] || [ -z "${ANDROID_KEY_ALIAS}" ] || [ -z "${ANDROID_KEY_PASSWORD}" ]; then
-            echo "::error::Android signing keystore secrets are not set. Create a keystore and set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD as GitHub secrets on the native-build environment. See docs/release/signing.md. Refusing to build unsigned."
-            exit 1
-          fi
-          # restore keystore to a temp path outside the repo (never committed)
-          KEYSTORE="${RUNNER_TEMP}/cloudflarepilot-release.keystore"
-          printf %s "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE}"
-          test -s "${KEYSTORE}"
-          # pass to gradle via a generated properties file outside the repo
-          {
-            echo "CLFL_RELEASE_STORE_FILE=${KEYSTORE}"
-            echo "CLFL_RELEASE_STORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
-            echo "CLFL_RELEASE_KEY_ALIAS=${ANDROID_KEY_ALIAS}"
-            echo "CLFL_RELEASE_KEY_PASSWORD=${ANDROID_KEY_PASSWORD}"
-          } > apps/mobile/android/clfl-signing.properties
-          chmod 600 apps/mobile/android/clfl-signing.properties
-          node scripts/android-signing.mjs apps/mobile/android
-
-      - name: Gradle assembleRelease (signed)
+      - name: Gradle assembleDebug (unsigned native validation)
         working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease --no-daemon
+        run: ./gradlew assembleDebug --no-daemon
 
-      - name: Upload Android signed APK
+      - name: Upload Android debug APK (unsigned)
         uses: actions/upload-artifact@v4
         with:
-          name: android-release-apk
-          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          name: android-debug-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -195,67 +166,3 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Auto release with tag AFTER a successful approval-gated native build.
-  # Still no production deploy, no package-registry publish, no signing, no secrets.
-  release:
-    name: Tag + GitHub Release
-    needs: [guard, android, ios]
-    # Only when every requested native job succeeded (skipped platforms count as ok).
-    if: >-
-      always() &&
-      needs.guard.result == 'success' &&
-      (needs.android.result == 'success' || needs.android.result == 'skipped') &&
-      (needs.ios.result == 'success' || needs.ios.result == 'skipped') &&
-      needs.android.result != 'failure' && needs.ios.result != 'failure' &&
-      needs.android.result != 'cancelled' && needs.ios.result != 'cancelled'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-
-      - name: Download native artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: dist/native
-        continue-on-error: true
-
-      - name: Auto version bump + tag
-        id: tag
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          NEXT="$(node scripts/bump-version.mjs | sed -n 's/^next=//p')"
-          test -n "$NEXT"
-          TAG="v${NEXT}"
-          SHORT="${GITHUB_SHA::8}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "name=CloudflarePilot v${NEXT}" >> "$GITHUB_OUTPUT"
-          # commit version bump (apps/mobile/app.json + versionCode + package.json)
-          git add apps/mobile/app.json apps/mobile/package.json
-          git commit -m "chore(release): bump version to ${NEXT} [skip ci]" || echo "nothing to commit"
-          git push origin HEAD:${GITHUB_REF#refs/heads/}
-          # annotated tag on the bumped commit
-          git tag -a "$TAG" -m "CloudflarePilot v${NEXT}"
-          git push origin "$TAG"
-
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          NOTES="docs/release/release-readiness.md"
-          ARGS=( --title "${{ steps.tag.outputs.name }}" --tag "${{ steps.tag.outputs.tag }}" )
-          if [ -f "$NOTES" ]; then ARGS+=( --notes-file "$NOTES" ); else ARGS+=( --notes "Native build validation for ${{ steps.tag.outputs.tag }}" ); fi
-          # attach any downloaded native artifacts, if present
-          if [ -d dist/native ] && [ "$(find dist/native -type f 2>/dev/null | head -n1)" ]; then
-            find dist/native -type f -print0 | xargs -0 -I {} echo {}
-            while IFS= read -r -d '' f; do ARGS+=( "$f" ); done < <(find dist/native -type f -print0)
-          fi
-          gh release create "${ARGS[@]}"

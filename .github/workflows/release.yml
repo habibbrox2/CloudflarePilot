@@ -72,6 +72,9 @@ jobs:
         # babel-preset-expo) later; production mode is set on the build step.
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Audit dependency vulnerabilities
+        run: pnpm audit --audit-level=high
+
       - name: Resolve release version and tag
         id: version
         shell: bash
@@ -166,6 +169,10 @@ jobs:
             build
           fi
 
+      - name: Audit final APK manifest permissions
+        if: ${{ inputs.build_android }}
+        run: node scripts/audit-android-manifest.mjs apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+
       - name: Verify signed artifacts + SHA-256 checksums
         if: ${{ inputs.build_android }}
         shell: bash
@@ -176,6 +183,8 @@ jobs:
           node scripts/verify-android-artifacts.mjs "${APK}" "${AAB}"
           (cd "$(dirname "${APK}")" && sha256sum "$(basename "${APK}")") > "${APK}.sha256"
           (cd "$(dirname "${AAB}")" && sha256sum "$(basename "${AAB}")") > "${AAB}.sha256"
+          (cd "$(dirname "${APK}")" && sha256sum --check "$(basename "${APK}").sha256")
+          (cd "$(dirname "${AAB}")" && sha256sum --check "$(basename "${AAB}").sha256")
 
       - name: Remove temporary keystore
         if: ${{ always() && inputs.build_android }}

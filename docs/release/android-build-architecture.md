@@ -1,7 +1,8 @@
 # Android Build Architecture
 
-Status: **plan + scaffolding**; **no verified green native Android build yet**
-(see `m1-checklist.md`, known blocker below).
+Status: **scaffolding + native debug build verified green**; signed release
+build not yet verified; install/launch smoke test not run (see evidence and
+remaining gates below).
 
 ## Targets
 
@@ -69,14 +70,37 @@ SemVer `MAJOR.MINOR.PATCH`; `versionCode` increments per release; tag `vX.Y.Z`;
 `dry_run`; `version`; APK+AAB same version+identity; no duplicate tag/release;
 no Play auto-upload; `native-build` does **not** tag/release. **No production
 release until native build + smoke test observed green.**
-## Current known blocker
+## Resolved: TurboModule codegen found no modules
 
-Native `compileDebugJavaWithJavac` fails (not my CI `glob@9.3.5` codegen fix,
-which passed): **`react-native-worklets@0.5.1`** (`codegenConfig.name=rnworklets`
-→ `NativeRnworkletsSpec` but `WorkletsModule extends NativeWorkletsModuleSpec`;
-`legacyBundling`; no `NativeWorkletsModuleSpec`; `@ReactModule NAME`) and
-**`react-native-android-widget@0.22.1`** (`libraryName=AndroidWidget` +
-`src/newarch` `NativeAndroidWidgetSpec` but no `codegenConfig`/spec source; RN
-0.81.5). Remedies under evaluation (upgrade `react-native-worklets` within
-`reanimated~4.1.1` peer `0.5–0.8`; pin RN-0.81.5-compatible
-`react-native-android-widget`); verify on a GitHub runner. Not yet applied.
+Earlier failures (`NativeWorkletsModuleSpec`, `NativeSvgViewModuleSpec`,
+`NativeAndroidWidgetSpec`, `NativeAppModuleSpec` missing) came from the global
+`minimatch@11.0.8` override being forced into `glob@9.3.5`, which
+`@react-native/codegen` uses to expand `jsSrcsDir`. `glob` 9 requires
+`minimatch ^8.0.2`; with minimatch 11 it matched nothing, printed
+`No modules to process`, and generated no `Native*Spec.java`.
+
+Fix: scope `"glob@9>minimatch": "8.0.6"` (fixes the high-severity minimatch
+advisories; `pnpm audit --audit-level=high` exits 0) and remove the unnecessary
+`react-native-worklets@0.5.1` `codegenConfig.name` patch. `@react-native/codegen`
+stays on `glob@9.3.5`.
+
+## Observed evidence
+
+- `native-build.yml` run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720)
+  (`fc6bb87`): `Gradle assembleDebug` **passed**; unsigned debug APK uploaded
+  (`android-debug-apk`; 4 ABIs; `libworklets.so`/`libreanimated.so`/`libappmodules.so`).
+- Earlier green run [47420882947](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47420882947):
+  `assembleDebug` 17m33s; 189,635,291-byte APK containing `AndroidManifest.xml`
+  and `classes.dex`.
+- A `release.yml` run on main before the codegen fix failed at
+  `react-native-svg` missing `NativeSvgRenderableModuleSpec`; that is the same
+  root cause, fixed by the scoped minimatch.
+
+## Remaining gates
+
+- Signed `assembleRelease` + `bundleRelease`, signature/identity verification,
+  and SHA-256: not yet observed green.
+- `adb install` / launch smoke test and functional checks: not run (no Android
+  SDK/device on the build host).
+- iOS build: blocked on macOS/Xcode.
+

@@ -1,7 +1,7 @@
 # Release readiness (M1 + production-readiness review)
 
-Status as of 2026-12-03 on branch `migration/cfmobile-baseline`. **No release
-has been cut, no store submission performed, no deployment, no signing.** This
+Status as of 2026-12-05 on `main`. **No store submission or deployment has been
+performed.** A signed production release has not been observed green. This
 document is a handoff, not a claim of production readiness.
 
 ## What is production-ready in source
@@ -53,17 +53,18 @@ document is a handoff, not a claim of production readiness.
 | Expo Doctor | `pnpm exec expo-doctor` | `expo-doctor@1.18.25` devDependency; **16/17 checks pass**; only failure is expo-modules-core-direct-install (required by `modules/cf-quick-tile`). Not a hard CI gate. `expo-doctor` runs `node expo/bin/cli`; it requires `pnpm exec`, not `pnpm dlx`, in this pnpm layout |
 | Vulnerability audit | `pnpm audit --audit-level=high` / `low` | **0 un-ignored advisories**; exit 0. `pnpm` reports `2 vulnerabilities found Severity: 2 high (2 ignored)` for `image-size@1.2.1` (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr) which are explicitly ignored in `package.json` `pnpm.auditConfig.ignoreGhsas`. `image-size` is **build-time only** (metro@0.83.3 asset sizing, called synchronously on app-owned image assets, never on network input); patched `image-size@2.0.3` is async and incompatible with metro 0.83.3, and the Android bundle is verified to still export. Re-open when metro supports image-size v2. **No advisories** in shipped runtime packages |
 | SBOM | `node scripts/generate-sbom.mjs` | 1252 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
-| Native Android build | `expo run:android` / Gradle | **NOT RUN — blocked**, no JDK/SDK/`adb`/emulator on host |
+| Native Android build | `expo prebuild` + Gradle `assembleDebug` | **observed green** in GitHub Actions run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720) (unsigned debug APK). Signed `assembleRelease`/`bundleRelease`, signature verification, and `adb install`/launch smoke test **not run** |
 | iOS build | `expo run:ios` / Xcode | **NOT RUN — blocked**, Windows host |
 
 ## M1 checklist status
 
-See [`m1-checklist.md`](m1-checklist.md). Two items are **environment-blocked**
-and must not be reported as passed:
+See [`m1-checklist.md`](m1-checklist.md). The Android `assembleDebug` build is
+**observed green**; the following must not be reported as passed:
 
-- **Run native Android build and installation smoke test** — blocked. Needs
-  JDK 17, Android SDK, `adb`, an emulator or device. Suggested command in a
-  proper environment: `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:android`.
+- **Android installation smoke test** — not run. Needs `adb` plus an emulator or
+  device. Suggested command in a proper environment:
+  `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:android`.
+- **Signed Android release build** (`assembleRelease` + `bundleRelease`) — not run.
 - **Run iOS build validation** — blocked. Needs macOS + Xcode + CocoaPods;
   `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:ios`.
 
@@ -82,14 +83,16 @@ and must not be reported as passed:
 4. **Placeholder `CP` icon artwork** must be replaced with final brand art;
    see app-identifier/store-metadata doc.
 5. **No published privacy policy**, no store listing copy, no screenshots, no
-   content-rating answers, no signing keys, no store accounts, no EAS project.
+   content-rating answers, no store accounts, no EAS project. A user-owned
+   signing key exists outside the repository; no key material is committed.
 6. **`@cloudflarepilot/domain`** shared package exists; no server-side write
    enforcement yet for Cloudflare mutations from the mobile client beyond
    explicit user confirmation + Cloudflare token permissions. See threat model.
 7. `pnpm-workspace.yaml` `pnpm.overrides` vs package.json `pnpm.overrides`:
-   pnpm 11 warns `pnpm.overrides` in `package.json` is ignored; minimatch
-   override should move to `pnpm-workspace.yaml`. Currently `minimatch 11.0.8`
-   resolves correctly under pnpm 10.
+   pnpm 11 warns `pnpm.overrides` in `package.json` is ignored. The global
+   `minimatch 11.0.8` override must not reach `glob@9`; the scoped
+   `"glob@9>minimatch": "8.0.6"` override is required for RN codegen module
+   discovery (see `android-build-architecture.md`).
 8. pnpm warns about **ignored build scripts** (`esbuild`, `msw`, `sharp`) and
    deprecated subdependencies; not a build failure. CI uses
    `pnpm install --ignore-scripts`.
@@ -120,7 +123,7 @@ and must not be reported as passed:
 - **iOS** (`macos-15`, Xcode, CocoaPods): `expo prebuild --platform ios` + `pod install` + `xcodebuild ... CODE_SIGNING_ALLOWED=NO ... build`, verifies `CloudflarePilot.app`.
 - produces **debug/unsigned** artifacts; **not** a production release.
 
-**Not run or verified** in this environment. Added per "manual and approval-gated" release policy.
+**Observed green**: Android `assembleDebug` in run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720). iOS has **not** run (no macOS runner execution yet); it is not a signed release.
 ## Rollback
 
 No destructive actions have been taken. Nothing was force-pushed, reset, or

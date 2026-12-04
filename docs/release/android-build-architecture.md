@@ -1,0 +1,79 @@
+# Android Build Architecture
+
+Status: **plan + scaffolding**; **no verified green native Android build yet**
+(see `m1-checklist.md`, known blocker below).
+
+## Targets
+
+- **APK** (direct install) + **AAB** (Google Play), same version + signing identity.
+- Free-first, no mandatory paid build service (Expo EAS optional, not required).
+- Local (Windows/Linux/macOS) + Cloud (GitHub Actions) use **same source, lockfile,
+  Gradle config, signing policy**.
+
+## Stack
+
+Expo SDK 54 + React Native 0.81.5 + pnpm 10.28.2 monorepo + Expo Prebuild +
+Gradle + Temurin **JDK 17** + Android SDK. Node.js 22.13+.
+See `scripts/android-signing.mjs`, `scripts/bump-version.mjs`,
+`scripts/verify-android-artifacts.mjs`, `signing.md`.
+
+## Local build
+
+```bash
+corepack pnpm install --frozen-lockfile
+cd apps/mobile
+pnpm exec expo prebuild --platform android
+cd android
+./gradlew assembleDebug        # app-debug.apk (unsigned)
+./gradlew assembleRelease      # app-release.apk (signed w/ injected config)
+./gradlew bundleRelease         # app-release.aab (signed)
+# Windows: .\gradlew.bat ...
+```
+
+Outputs: `apps/mobile/android/app/build/outputs/{apk/debug,apk/release,bundle/release}/`.
+
+## GitHub Actions (cloud, manual only)
+
+| Workflow | Trigger | Env | Output | Tags/Release? |
+|---|---|---|---|---|
+| `ci.yml` | push/PR + manual | – | source validation | no |
+| `debug-build.yml` | `workflow_dispatch` | – | unsigned `app-debug.apk` | no |
+| `native-build.yml` | `workflow_dispatch` (+`confirm=build`,`native-build`) | `native-build` | unsigned native validation (APK + iOS sim) | **no** |
+| `release.yml` | `workflow_dispatch` + approval | `production` | **signed APK + AAB + SHA-256** | **one auto tag + one auto GitHub Release** |
+
+## Signing
+
+User-owned keystore; **never commit** `.jks/.keystore/.p12`, passwords, `clfl-signing.properties`,
+or base64. GitHub **Environment Secrets** on `production`:
+
+`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+Temporary keystore in `$RUNNER_TEMP`, `chmod 600`, removed after build. `secrets.*` only; nothing printed.
+**No production signing secrets in PR CI.** Keep encrypted offline keystore backup; Play App Signing considered.
+`native-build` (validation) uses **no** signing secrets. See `signing.md` + `docs/release/signing.md`.
+
+## Verification
+
+`scripts/verify-android-artifacts.mjs` (existence/non-empty + best-effort
+`apksigner verify --verbose --print-certs` + `jarsigner -verify`); `sha256sum`
+`.sha256`. Plus typecheck/ESLint/Jest/Expo-compat + `expo export`; native
+`assembleDebug/assembleRelease/bundleRelease`; ADB install/launch smoke test;
+functional checks; **manual release approval**.
+
+## Release (only `release.yml`)
+
+SemVer `MAJOR.MINOR.PATCH`; `versionCode` increments per release; tag `vX.Y.Z`;
+`dry_run`; `version`; APK+AAB same version+identity; no duplicate tag/release;
+no Play auto-upload; `native-build` does **not** tag/release. **No production
+release until native build + smoke test observed green.**
+
+## Current known blocker
+
+Native `compileDebugJavaWithJavac` fails (not my CI `glob@9.3.5` codegen fix,
+which passed): **`react-native-worklets@0.5.1`** (`codegenConfig.name=rnworklets`
+→ `NativeRnworkletsSpec` but `WorkletsModule extends NativeWorkletsModuleSpec`;
+`legacyBundling`; no `NativeWorkletsModuleSpec`; `@ReactModule NAME`) and
+**`react-native-android-widget@0.22.1`** (`libraryName=AndroidWidget` +
+`src/newarch` `NativeAndroidWidgetSpec` but no `codegenConfig`/spec source; RN
+0.81.5). Remedies under evaluation (upgrade `react-native-worklets` within
+`reanimated~4.1.1` peer `0.5–0.8`; pin RN-0.81.5-compatible
+`react-native-android-widget`); verify on a GitHub runner. Not yet applied.

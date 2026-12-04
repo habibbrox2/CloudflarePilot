@@ -47,17 +47,27 @@
 
 ## Build and release workflows
 
-- Debug app builds live in a dedicated workflow,
-  `.github/workflows/debug-build.yml`, run manually via `workflow_dispatch`
-  only. CI must not build app binaries automatically.
-- Production release builds (signed binary + automatic tag + automatic
-  GitHub Release) live in a dedicated workflow, run manually via
-  `workflow_dispatch` only, gated behind a protected environment that
-  requires explicit reviewer approval. Two manual release workflows exist:
-  `.github/workflows/release.yml` (`production`) and
-  `.github/workflows/native-build.yml` (`native-build`); pick one release
-  path per repo to avoid duplicate auto-tags.
-- Release workflows must reference signing credentials only through GitHub
-  Secrets (`secrets.*`); never log, echo, or commit them.
-- Automatic tagging and release creation happen only from the manual release
-  workflow after approval, never from push/PR CI.
+- CI (`.github/workflows/ci.yml`) does source validation only; it must not
+  build app binaries, tag, or publish.
+- Debug app builds live in `.github/workflows/debug-build.yml`, manual via
+  `workflow_dispatch`, unsigned.
+- Native build validation lives in `.github/workflows/native-build.yml`,
+  manual + approval-gated (`native-build` env), unsigned only, no
+  production signing secrets, and never creates a tag/release.
+- Production releases live ONLY in `.github/workflows/release.yml`, manual
+  `workflow_dispatch`, gated behind `production` env required reviewer, no
+  production signing secrets in PR CI, no duplicate tag/release; it builds
+  signed APK + AAB, verifies signatures + SHA-256, creates one automatic
+  git tag + one automatic GitHub Release (not on dry_run).
+- Release workflows reference signing credentials only through GitHub Secrets
+  (`secrets.*`); never log, echo, or commit them.
+- Keep `native-build` (validation) and `release.yml` (production)
+  responsibilities separate to avoid duplicate auto-tags.
+- Reuse `scripts/android-signing.mjs`, `scripts/bump-version.mjs`,
+  `scripts/verify-android-artifacts.mjs`, `docs/release/signing.md`; do not
+  rewrite existing policy.
+- Native Android build is currently a known blocker
+  (`react-native-worklets@0.5.1`, `react-native-android-widget@0.22.1` on
+  RN 0.81.5/Expo SDK 54 `newArchEnabled`); do NOT claim native build or
+  production release success until `assembleDebug`/`assembleRelease` +
+  smoke test are observed green. See `docs/release/android-build-architecture.md`.

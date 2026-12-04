@@ -1,73 +1,90 @@
-# Agent instructions
+# CloudflarePilot agent guide
 
-## Repository boundaries
+CloudflarePilot is an independent Cloudflare management app (Android, iOS, Web).
+It is not affiliated with Cloudflare, Inc. This file is the working contract for
+code changes in this repository.
 
-- This repository is `habibbrox2/CloudflarePilot`.
-- Do not modify `imtaqin/CFMobile`.
-- Do not copy from `imtaqin/CFMobile` unless a task explicitly authorizes a
-  narrowly scoped, license-reviewed migration; retain upstream MIT notice.
-  One such migration is recorded in `docs/licensing/upstream-cfmobile.md`
-  (2026-12-03, `apps/mobile` only, `migration/cfmobile-baseline` branch); it
-  does not authorize copying from `imtaqin/CFMobile` beyond that scope or from
-  any other third-party repository.
-- Do not change product branding or introduce upstream app identifiers,
-  backend URLs, analytics IDs, ad IDs, or EAS project IDs.
-- Preserve existing app features and UI/UX design; changes are additive. Do
-  not remove, rewrite, or regress existing app code or workflows unless the
-  task explicitly says so. Keep all upstream-provided features and design;
-  new features layer on top.
-- Treat secrets and user-provided credentials as sensitive. Never print them.
+## Workspace
 
-## Engineering rules
+pnpm workspace (`pnpm@10.28.2`, Node `>=22.13`). Package names use the
+`@cloudflarepilot/*` scope.
 
-- TypeScript strict mode is mandatory.
-- Keep domain logic platform-neutral in shared packages.
-- Put platform-specific storage behind explicit adapters.
-- Validate all external data at runtime; TypeScript types are not validation.
-- Cloudflare tokens must never enter AI prompts, telemetry, or logs.
-- AI-generated operations are proposals only. Enforce server-side permission
-  checks and explicit approval for every write.
-- Default D1 operations to read-only. Do not use regex-only SQL classification
-  as a security boundary.
-- Offline actions require conflict checks and fresh authorization before sync.
-- Add tests for authorization, validation, and failure paths.
+| Path | Role |
+| --- | --- |
+| `apps/mobile` | Expo SDK 54 / React Native app (`@cloudflarepilot/mobile`). expo-router screens, services, Jest tests. |
+| `apps/web` | Vite + React browser shell (`@cloudflarepilot/web`). Landing shell today; Playwright smoke, a11y, and responsive tests. |
+| `packages/domain` | Platform-neutral contracts (`Result`, branded IDs, `OperationProposal`, `ApprovalDecision`). |
+| `packages/*`, `services/*` | Shared domain, API, security, and the Worker facade. Add them behind these boundaries; do not put platform code in shared packages. |
+| `docs/` | Architecture, threat model, licensing, release evidence. Update the doc that a behavior change invalidates. |
 
-## Workflow
+Product identity stays CloudflarePilot: package `online.broxlab.cloudflarepilot`,
+scheme `cloudflarepilot`. Do not reintroduce upstream names, package ids,
+schemes, backend URLs, analytics IDs, ad IDs, EAS project IDs, or branding from
+`imtaqin/CFMobile` or any other third-party app.
 
-- Inspect before editing; preserve existing user work.
-- Do not force-push, reset, or delete user data.
-- Never claim tests or builds passed unless they were executed and results
-  observed.
-- Keep platform release workflows manual and approval-gated.
-- Do not open a new worktree or branch for every feature or task; work on a
-  single branch. If a worktree or branch is created anyway, then after
-  committing and pushing it, open a PR and merge it into `main`, and then
-  delete it (remove the local/remote branch and any worktree; do not leave
-  merged branches or worktrees behind).
+## Commands
 
-## Build and release workflows
+Run from the repository root unless noted.
 
-- CI (`.github/workflows/ci.yml`) does source validation only; it must not
-  build app binaries, tag, or publish.
-- Debug app builds live in `.github/workflows/debug-build.yml`, manual via
-  `workflow_dispatch`, unsigned.
-- Native build validation lives in `.github/workflows/native-build.yml`,
-  manual + approval-gated (`native-build` env), unsigned only, no
-  production signing secrets, and never creates a tag/release.
-- Production releases live ONLY in `.github/workflows/release.yml`, manual
-  `workflow_dispatch`, gated behind `production` env required reviewer, no
-  production signing secrets in PR CI, no duplicate tag/release; it builds
-  signed APK + AAB, verifies signatures + SHA-256, creates one automatic
-  git tag + one automatic GitHub Release (not on dry_run).
-- Release workflows reference signing credentials only through GitHub Secrets
-  (`secrets.*`); never log, echo, or commit them.
-- Keep `native-build` (validation) and `release.yml` (production)
-  responsibilities separate to avoid duplicate auto-tags.
-- Reuse `scripts/android-signing.mjs`, `scripts/bump-version.mjs`,
-  `scripts/verify-android-artifacts.mjs`, `docs/release/signing.md`; do not
-  rewrite existing policy.
-- Native Android build is currently a known blocker
-  (`react-native-worklets@0.5.1`, `react-native-android-widget@0.22.1` on
-  RN 0.81.5/Expo SDK 54 `newArchEnabled`); do NOT claim native build or
-  production release success until `assembleDebug`/`assembleRelease` +
-  smoke test are observed green. See `docs/release/android-build-architecture.md`.
+```sh
+pnpm install
+pnpm dev:web
+pnpm dev:mobile
+pnpm typecheck
+pnpm build:web
+pnpm --filter @cloudflarepilot/mobile test
+pnpm --filter @cloudflarepilot/mobile lint
+pnpm --filter @cloudflarepilot/web test
+```
+
+Commit `pnpm-lock.yaml` with dependency changes. Do not hand-edit the lockfile.
+`pnpm audit` ignores in `package.json` are documented exceptions; do not add one
+without a written rationale.
+
+## Code boundaries
+
+- TypeScript is strict (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`). Do not weaken `tsconfig` to make a change compile.
+- Shared packages stay platform-neutral. Secure storage, SQL, files, and editors go through platform adapters in `apps/mobile` or `apps/web`.
+- Validate data that crosses a trust boundary at runtime. Do not trust Cloudflare JSON, AI output, or offline cache contents as typed objects.
+- Prefer the `Result` type in `@cloudflarepilot/domain` for expected failures. Do not swallow errors.
+- Keep changes small. Add or update tests with behavior changes, including authorization, validation, and failure paths.
+- `apps/mobile` ads, in-app purchases, and in-app updates are intentional no-op stubs. Do not restore AdMob, IAP, Play Billing, or rewarded-ad SDKs.
+- AI, OAuth, analytics, and support endpoints stay unset unless a task explicitly configures them. Missing config fails closed.
+
+## Security invariants
+
+These match `SECURITY.md` and `docs/security/threat-model.md`. Do not relax them in app code, prompts, logs, or tests that print real values.
+
+1. Cloudflare API tokens and the Global API Key never go into AI prompts, analytics, crash reports, source maps, or logs. Mobile credentials use `expo-secure-store`. Web credentials are not stored in `localStorage` or `sessionStorage`.
+2. Call Cloudflare with least-privilege API tokens. Default auth is not the Global API Key. Tokens go only to `api.cloudflare.com` unless a reviewed facade is the caller.
+3. AI output is a proposal, not authority. The model does not call Cloudflare. A deterministic policy check plus an explicit, operation-specific user approval is required before any write.
+4. Re-fetch resource state immediately before applying a mutation. Destructive or irreversible actions need a separate confirmation.
+5. D1 is read-only by default. SQL writes need a real parser or policy classification plus explicit approval. A regular expression is not sufficient classification.
+6. Offline mutations are pending proposals. On reconnect, re-check auth and resource versions. Never auto-replay a destructive operation.
+7. Audit metadata is redacted and allowlisted. Do not log secrets or full request bodies.
+8. Do not commit `.env*`, keystores, `*.p12`, `*.p8`, `*.mobileprovision`, `*.provisionprofile`, or generated `android/` and `ios/` trees.
+
+## Upstream and licensing
+
+`apps/mobile` was a one-time, license-reviewed import from `imtaqin/CFMobile`.
+That authorization is closed. Do not copy more files from that repo, from its
+dependencies, or from Cloudflare-owned product assets. Leave the upstream
+repository unmodified.
+
+Keep the MIT notice and `Copyright (c) 2026 imtaqin` in `THIRD_PARTY_NOTICES.md`
+and `apps/mobile/licenses/CFMobile-MIT.txt`. New third-party code needs a
+license review before it lands. Do not present this project as a Cloudflare
+product.
+
+## Verification and release
+
+- Say a check passed only after you have seen it pass. Android JS export is not a native Android build. Web Playwright is not mobile QA.
+- Native Android and iOS builds are environment-gated. Do not mark them done on a host without JDK/Android SDK or macOS/Xcode.
+- CI (`.github/workflows/ci.yml`) does not deploy. Native build and release workflows are manual and approval-gated. Do not add an automatic production deploy, tag, or store submission.
+- Do not force-push, rewrite history, or reset the repository unless the user explicitly asks.
+
+## When editing
+
+- Read `CONTRIBUTING.md` before a pull request. Call out threat-model impact, tests actually run, platforms covered, and license impact.
+- If a change touches credentials, AI actions, D1, offline sync, or approval flow, update `docs/security/threat-model.md` or say why it does not change the model.
+- Do not claim production readiness. M1 shells, API integration, the AI backend, and offline sync are not release-complete until their own tests and native builds have run.

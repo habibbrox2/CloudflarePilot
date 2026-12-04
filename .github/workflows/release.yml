@@ -197,7 +197,7 @@ jobs:
           {
             echo "Production release ${VERSION}"
             echo
-            echo "Automatically tagged and published by the manual release workflow after approval."
+            echo "Automatically tagged and published by the manual release workflow (workflow_dispatch)."
           } > "${notes_file}"
           assets=()
           if [ -f "${APK_PATH}" ]; then
@@ -209,8 +209,9 @@ jobs:
           for extra in "${APK_PATH}.sha256" "${AAB_PATH}.sha256"; do
             if [ -f "${extra}" ]; then assets+=("${extra}"); fi
           done
+          # The tag was created and pushed in the previous step; attaching the
+          # release to it needs no --target, which avoids re-creating the tag.
           gh release create "${TAG}" \
             --title "${TAG}" \
             --notes-file "${notes_file}" \
-            --target "${GITHUB_SHA}" \
             "${assets[@]}"

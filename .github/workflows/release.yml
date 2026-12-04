@@ -99,6 +99,10 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
 
+      - name: Setup Gradle cache
+        if: ${{ inputs.build_android }}
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Require Android signing secrets
         if: ${{ inputs.build_android }}
         shell: bash
@@ -150,10 +154,10 @@ jobs:
             "-Pandroid.injected.signing.key.alias=${KEY_ALIAS}"
             "-Pandroid.injected.signing.key.password=${KEY_PASSWORD}"
           )
-          # signed APK (direct distribution)
-          ./gradlew assembleRelease --no-daemon "${SIGNING[@]}"
-          # signed AAB (Google Play)
-          ./gradlew bundleRelease --no-daemon "${SIGNING[@]}"
+          # Build APK + AAB in one Gradle invocation so the task graph/configuration
+          # is shared (faster than two separate invocations); --parallel lets
+          # independent module tasks run concurrently.
+          ./gradlew --no-daemon --parallel assembleRelease bundleRelease "${SIGNING[@]}"
 
       - name: Verify signed artifacts + SHA-256 checksums
         if: ${{ inputs.build_android }}

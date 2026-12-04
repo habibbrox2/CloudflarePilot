@@ -26,8 +26,7 @@ cd apps/mobile
 pnpm exec expo prebuild --platform android
 cd android
 ./gradlew assembleDebug        # app-debug.apk (unsigned)
-./gradlew assembleRelease      # app-release.apk (signed w/ injected config)
-./gradlew bundleRelease         # app-release.aab (signed)
+./gradlew assembleRelease bundleRelease   # signed APK + AAB, one invocation
 # Windows: .\gradlew.bat ...
 ```
 
@@ -44,6 +43,14 @@ Outputs: `apps/mobile/android/app/build/outputs/{apk/debug,apk/release,bundle/re
 
 The `production` environment scopes the signing secrets. It has **no required
 reviewer**; dispatching the manual workflow is the release authorization.
+
+`release.yml` builds APK and AAB in **one Gradle invocation**
+(`./gradlew --parallel assembleRelease bundleRelease`) so configuration and the
+task graph are shared, and all Gradle workflows use
+`gradle/actions/setup-gradle` for Gradle User Home caching plus `--parallel` for
+concurrent module tasks. `native-build.yml` runs its Android and iOS jobs in
+parallel when `platform=both`. Caching only speeds up repeat runs; the first run
+on a fresh cache is unchanged.
 
 ## Signing
 

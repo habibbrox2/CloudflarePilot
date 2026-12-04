@@ -87,11 +87,14 @@ jobs:
         working-directory: apps/mobile
         run: pnpm exec expo prebuild --platform android --no-install
 
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Gradle assembleDebug (unsigned native validation)
         working-directory: apps/mobile/android
         env:
           NODE_ENV: production
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew --no-daemon --parallel assembleDebug
 
       - name: Upload Android debug APK (unsigned)
         uses: actions/upload-artifact@v4

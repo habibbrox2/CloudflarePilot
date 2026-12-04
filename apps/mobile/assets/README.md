@@ -9,12 +9,12 @@ used, and no third-party font is vendored.
 
 | File | Origin | Licence | Notes |
 | --- | --- | --- | --- |
-| `images/icon.png` | Generated `CP` placeholder created for CloudflarePilot | MIT (this repo) | Replace with final CloudflarePilot brand art before store submission; see `docs/release/app-identifier-and-store-metadata.md` |
-| `images/android-icon-foreground.png` | Same generated `CP` artwork | MIT (this repo) | Adaptive-icon foreground |
-| `images/android-icon-background.png` | Same generated `CP` artwork | MIT (this repo) | Adaptive-icon background |
-| `images/android-icon-monochrome.png` | Same generated `CP` artwork | MIT (this repo) | Themed (monochrome) adaptive-icon layer |
-| `images/splash-icon.png` | Same generated `CP` artwork | MIT (this repo) | Splash screen image |
-| `images/favicon.png` | Same generated `CP` artwork | MIT (this repo) | Web favicon |
+| `images/icon.png` | Original CloudflarePilot cloud+pilot mark generated for this repo (not a Cloudflare asset) | MIT (this repo) | Original brand art; not derived from Cloudflare trademarks |
+| `images/android-icon-foreground.png` | Same original CloudflarePilot artwork | MIT (this repo) | Adaptive-icon foreground |
+| `images/android-icon-background.png` | Same original CloudflarePilot artwork | MIT (this repo) | Adaptive-icon background |
+| `images/android-icon-monochrome.png` | Same original CloudflarePilot artwork | MIT (this repo) | Themed (monochrome) adaptive-icon layer |
+| `images/splash-icon.png` | Same original CloudflarePilot artwork | MIT (this repo) | Splash screen image |
+| `images/favicon.png` | Same original CloudflarePilot artwork | MIT (this repo) | Web favicon |
 | `images/onboarding-1.png` | `imtaqin/CFMobile`, rendered from `store/icon/illus.html` @ `d5d677233e61f6ea161d8c8b086ec51f1a209452` | MIT, © 2026 imtaqin | Generic UI illustration; no upstream branding, no text. Retains upstream copyright + permission notice (see `NOTICE`). |
 | `images/onboarding-2.png` | Same as `onboarding-1.png` | MIT, © 2026 imtaqin | Analytics illustration |
 | `images/onboarding-3.png` | Same as `onboarding-1.png` | MIT, © 2026 imtaqin | Security/performance illustration |

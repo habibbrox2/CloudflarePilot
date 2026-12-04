@@ -20,6 +20,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 
 const args = process.argv.slice(2);
@@ -129,32 +130,135 @@ function normSha(value) {
   return String(value || "").replace(/[^0-9a-fA-F]/g, "").toLowerCase();
 }
 
+function sha256Hex(buffer) {
+  return createHash("sha256").update(buffer).digest("hex");
+}
+
+/**
+ * Reads the signing certificate (DER) from the APK Signing Block (v2 id
+ * 0x7109871a). apksigner's text output differs between build-tools versions,
+ * so the certificate is read directly; all integers in the block are
+ * little-endian.
+ */
+function readApkV2Certificate(apkPath) {
+  try {
+    const buf = readFileSync(apkPath);
+    const magic = Buffer.from("APK Sig Block 42");
+    const magicAt = buf.lastIndexOf(magic);
+    if (magicAt < 24) return null;
+
+    const size = Number(buf.readBigUInt64LE(magicAt - 8));
+    const blockStart = magicAt + 16 - (size + 8);
+    if (blockStart < 0 || blockStart + 8 > magicAt) return null;
+    if (Number(buf.readBigUInt64LE(blockStart)) !== size) return null;
+
+    const pairsEnd = magicAt - 8;
+    let p = blockStart + 8;
+    let v2 = null;
+    while (p + 8 <= pairsEnd) {
+      const len = Number(buf.readBigUInt64LE(p));
+      if (len < 4 || p + 8 + len > pairsEnd + 8) return null;
+      const id = buf.readUInt32LE(p + 8);
+      if (id === 0x7109871a) v2 = buf.subarray(p + 12, p + 8 + len);
+      p += 8 + len;
+    }
+    if (!v2 || v2.length < 4) return null;
+
+    let o = 0;
+    const u32 = () => {
+      if (o + 4 > v2.length) throw new Error("truncated");
+      const v = v2.readUInt32LE(o);
+      o += 4;
+      return v;
+    };
+
+    const signersLen = u32();
+    const signersEnd = o + signersLen;
+    while (o < signersEnd) {
+      const signerLen = u32();
+      const signerEnd = o + signerLen;
+      const signedDataLen = u32();
+      const signedDataEnd = o + signedDataLen;
+      const digestsLen = u32();
+      o += digestsLen;
+      const certsLen = u32();
+      const certsEnd = o + certsLen;
+      if (o < certsEnd) {
+        const certLen = u32();
+        if (certLen > 0 && o + certLen <= v2.length) {
+          return Buffer.from(v2.subarray(o, o + certLen));
+        }
+        o = certsEnd;
+      }
+      o = Math.max(o, signedDataEnd);
+      o = Math.max(o, signerEnd);
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 let apkCertSha = null;
 let aabCertSha = null;
 
-// APK: apksigner is the authoritative v1/v2/v3/v4 verifier.
+const keytool = findJdkTool("keytool");
+
+// APK: read the v2 signing certificate from the APK Signing Block directly.
+// This does not depend on apksigner's build-tools-specific text output.
+if (existsSync(apk)) {
+  const apkCertificate = readApkV2Certificate(apk);
+  if (apkCertificate) {
+    apkCertSha = sha256Hex(apkCertificate);
+    console.log(`APK signing certificate SHA-256: ${apkCertSha}`);
+    if (apkCertificate.includes(Buffer.from("Android Debug"))) {
+      errors.push("APK is signed with the Android debug key");
+    }
+  }
+}
+
+// apksigner is the authoritative v1/v2/v3/v4 signature verifier.
 const apksigner = which("apksigner") ? "apksigner" : findInSdk("apksigner");
 if (apksigner && existsSync(apk)) {
   const out = run(apksigner, ["verify", "--verbose", "--print-certs", apk], "apksigner verify APK");
   if (out !== null) {
     console.log("apksigner verify APK: OK");
-    const dn = /Signer #1 certificate DN:\s*(.+)/.exec(out)?.[1]?.trim();
-    const sha = /Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]+)/.exec(out)?.[1];
+    const dn = /Signer #1 certificate DN:\s*(.+)/i.exec(out)?.[1]?.trim();
+    const sha = /Signer #1 certificate SHA-?256 digest:\s*([0-9a-fA-F:]+)/i.exec(out)?.[1];
     if (dn) {
       console.log(`APK signer DN: ${dn}`);
       if (/Android Debug/i.test(dn)) {
         errors.push("APK is signed with the Android debug key");
       }
     }
-    apkCertSha = normSha(sha) || null;
+    apkCertSha = apkCertSha || normSha(sha) || null;
   }
 } else {
-  console.log("apksigner not found; skipped APK signature check (artifact presence still enforced)");
+  console.log("apksigner not found; skipped apksigner verification (v2 certificate digest still checked)");
+}
+
+// Fallback for v1-only APKs: read the JAR signing certificate with keytool.
+if (!apkCertSha && keytool && existsSync(apk)) {
+  const out = run(keytool, ["-printcert", "-jarfile", apk], "keytool -printcert APK");
+  if (out !== null) {
+    const owner = /Owner:\s*(.+)/.exec(out)?.[1]?.trim();
+    if (owner) {
+      console.log(`APK signer: ${owner}`);
+      if (/Android Debug/i.test(owner)) {
+        errors.push("APK is signed with the Android debug key");
+      }
+    }
+    apkCertSha = normSha(/SHA256:\s*([0-9A-Fa-f:]+)/.exec(out)?.[1]) || null;
+    if (apkCertSha) console.log(`APK signing certificate SHA-256: ${apkCertSha}`);
+  }
+}
+
+if (!apkCertSha) {
+  errors.push("APK: could not read a signing certificate");
 }
 
 // AAB: keytool -printcert -jarfile verifies the JAR signature and shows the
 // signing certificate. (jarsigner -verify can exit 0 for unsigned archives.)
-const keytool = findJdkTool("keytool");
 if (keytool && existsSync(aab)) {
   const out = run(keytool, ["-printcert", "-jarfile", aab], "keytool -printcert AAB");
   if (out !== null) {

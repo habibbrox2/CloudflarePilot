@@ -19,7 +19,7 @@
 - [x] Export Android JavaScript bundle
 - [x] Run native Android `assembleDebug` — **observed green** in manual `native-build.yml` run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720) (`fc6bb87`); unsigned debug APK uploaded
 - [ ] Run Android installation smoke test (`adb install` + launch) — **not run: no Android SDK, adb, emulator, or device on this host**
-- [ ] Run signed Android release build (`assembleRelease` + `bundleRelease`) — **not run**
+- [x] Run signed Android release build (`assembleRelease` + `bundleRelease`) — **observed green** in `release.yml` run [47429551910](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47429551910); APK+AAB signed with the production keystore, certificates matched, tag `v0.1.0` and [GitHub Release](https://github.com/habibbrox2/CloudflarePilot/releases/tag/v0.1.0) published
 - [x] Run Web typecheck and production build
 - [x] Run browser smoke test (Playwright smoke; pps/web, 18 passed)
 - [x] Add CI workflow with no automatic production deployment
@@ -29,7 +29,8 @@
 - [x] Review app identifiers and store metadata before release (see pp-identifier-and-store-metadata.md; store listing, signing, privacy policy, and native-manifest verification remain pre-release requirements)
 
 Latest successful validation: [CI Run #47150781957](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47150781957) (PR #1, migration/cfmobile-baseline-clean; Typecheck and build + Web smoke, accessibility, and responsive green).
-Latest native validation: [Native build run #47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720) (Android `assembleDebug` green, unsigned debug APK; not a signed release).
+Latest native validation: [Native build run #47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720) (Android `assembleDebug` green, unsigned debug APK).
+Latest production release: [release run #47429551910](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47429551910) — signed APK + AAB, tag `v0.1.0`, [GitHub Release](https://github.com/habibbrox2/CloudflarePilot/releases/tag/v0.1.0). Device install/launch smoke test still not run.
 License inventory: [Dependency audit report](../licensing/dependency-audit-2026-12-03.md).
 Special-license review: [License review](../licensing/license-review-2026-12-03.md).
 Release SBOM: [CycloneDX SBOM](../sbom/cloudflarepilot-0.1.0.cdx.json).

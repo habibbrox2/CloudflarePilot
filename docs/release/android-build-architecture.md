@@ -1,8 +1,8 @@
 # Android Build Architecture
 
-Status: **scaffolding + native debug build verified green**; signed release
-build not yet verified; install/launch smoke test not run (see evidence and
-remaining gates below).
+Status: **native debug build and signed production release verified green**.
+`v0.1.0` was built, signed, tagged, and published by `release.yml`. Install/launch
+smoke test on a device is still not run (see remaining gates below).
 
 ## Targets
 
@@ -58,11 +58,12 @@ Temporary keystore in `$RUNNER_TEMP`, `chmod 600`, removed after build. `secrets
 ## Verification
 
 `scripts/verify-android-artifacts.mjs` (existence/non-empty, rejects the
-Android debug certificate, verifies the APK with `apksigner` and the AAB with
-`keytool`, and requires matching APK/AAB signing certificates when digests are
-available); `sha256sum` `.sha256`. Plus typecheck/ESLint/Jest/Expo-compat +
-`expo export`; native `assembleDebug/assembleRelease/bundleRelease`; ADB
-install/launch smoke test; functional checks; **explicit manual dispatch**.
+Android debug certificate, reads the APK v2 signing certificate directly and
+verifies the AAB with `keytool`, requires matching APK/AAB signing
+certificates, and additionally runs `apksigner` when available); `sha256sum`
+`.sha256`. Plus typecheck/ESLint/Jest/Expo-compat + `expo export`; native
+`assembleDebug/assembleRelease/bundleRelease`; ADB install/launch smoke test;
+functional checks; **explicit manual dispatch**.
 
 ## Release (only `release.yml`)
 
@@ -102,6 +103,17 @@ passes and `expo install --check` reports "Dependencies are up to date".
 
 ## Observed evidence
 
+- **Signed production release** `v0.1.0` ([release run 47429551910](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47429551910),
+  `03b90ed`, version `0.1.0`, `versionCode 1`): `assembleRelease` + `bundleRelease`
+  signed with the injected PKCS12 keystore, `apksigner` verification OK,
+  `keytool` AAB signer `CN=CloudflarePilot Production`, APK/AAB certificate
+  SHA-256 `4bc8c510ad38ade07dba20e79f69e59e81fbc6addbd4b4b8415ee2fceafc3f95`
+  (identical for both), then tag `v0.1.0` and [GitHub Release](https://github.com/habibbrox2/CloudflarePilot/releases/tag/v0.1.0)
+  with `app-release.apk` (86,501,619 B, SHA-256
+  `a810546dab1d9a61ec8f86500d4d2e703ee6596dcd83babf8e1da20d589d4e49`) and
+  `app-release.aab` (58,924,595 B, SHA-256
+  `78fe0c26939f636fd2eee39bd961728a53d0b110248adad1c0861db2b75c2366`), plus
+  their `.sha256` files. Downloaded assets were re-hashed locally and matched.
 - `native-build.yml` run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720)
   (`fc6bb87`): `Gradle assembleDebug` **passed**; unsigned debug APK uploaded
   (`android-debug-apk`; 4 ABIs; `libworklets.so`/`libreanimated.so`/`libappmodules.so`).
@@ -114,9 +126,10 @@ passes and `expo install --check` reports "Dependencies are up to date".
 
 ## Remaining gates
 
-- Signed `assembleRelease` + `bundleRelease`, signature/identity verification,
-  and SHA-256: not yet observed green.
-- `adb install` / launch smoke test and functional checks: not run (no Android
-  SDK/device on the build host).
+- `adb install` / launch smoke test and functional checks on a real device or
+  emulator: not run (no Android SDK/device on the build host).
 - iOS build: blocked on macOS/Xcode.
+- Next release: bump `apps/mobile/app.json` `version` and `android.versionCode`
+  before dispatch; `release.yml` now fails if an input version differs from
+  `app.json`.
 

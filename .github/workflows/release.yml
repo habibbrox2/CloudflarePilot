@@ -79,14 +79,20 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [ -n "${INPUT_VERSION}" ]; then
-            version="${INPUT_VERSION}"
-          else
-            version="$(node -p "require('./apps/mobile/app.json').expo.version")"
+          app_version="$(node -p "require('./apps/mobile/app.json').expo.version")"
+          version_code="$(node -p "require('./apps/mobile/app.json').expo.android.versionCode")"
+          version="${INPUT_VERSION:-$app_version}"
+          # The tag must match the artifact's versionName; this workflow does not
+          # rewrite app.json, so a mismatch would publish a mislabeled release.
+          if [ "${version}" != "${app_version}" ]; then
+            echo "Input version ${version} does not match apps/mobile/app.json version ${app_version}" >&2
+            exit 1
           fi
           tag="v${version}"
           echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${version_code}" >> "$GITHUB_OUTPUT"
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          echo "Releasing ${tag} (versionCode ${version_code})"
 
       - name: Expo prebuild (Android)
         if: ${{ inputs.build_android }}

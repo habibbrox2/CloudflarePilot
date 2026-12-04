@@ -1,8 +1,10 @@
 # Release readiness (M1 + production-readiness review)
 
 Status as of 2026-12-05 on `main`. **No store submission or deployment has been
-performed.** A signed production release has not been observed green. This
-document is a handoff, not a claim of production readiness.
+performed.** A signed production release (`v0.1.0`, APK + AAB) has been built and
+published from `main` by the manual `release.yml`; it has **not** been installed
+or launched on a device. This document is a handoff, not a claim of production
+readiness.
 
 ## What is production-ready in source
 
@@ -53,18 +55,19 @@ document is a handoff, not a claim of production readiness.
 | Expo Doctor | `pnpm exec expo-doctor` | `expo-doctor@1.18.25` devDependency; **16/17 checks pass**; only failure is expo-modules-core-direct-install (required by `modules/cf-quick-tile`). Not a hard CI gate. `expo-doctor` runs `node expo/bin/cli`; it requires `pnpm exec`, not `pnpm dlx`, in this pnpm layout |
 | Vulnerability audit | `pnpm audit --audit-level=high` / `low` | **0 un-ignored advisories**; exit 0. `pnpm` reports `2 vulnerabilities found Severity: 2 high (2 ignored)` for `image-size@1.2.1` (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr) which are explicitly ignored in `package.json` `pnpm.auditConfig.ignoreGhsas`. `image-size` is **build-time only** (metro@0.83.3 asset sizing, called synchronously on app-owned image assets, never on network input); patched `image-size@2.0.3` is async and incompatible with metro 0.83.3, and the Android bundle is verified to still export. Re-open when metro supports image-size v2. **No advisories** in shipped runtime packages |
 | SBOM | `node scripts/generate-sbom.mjs` | 1252 components, 100 %; `cyclonedx validate` → **`BOM validated successfully.`** |
-| Native Android build | `expo prebuild` + Gradle `assembleDebug` | **observed green** in GitHub Actions run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720) (unsigned debug APK). Signed `assembleRelease`/`bundleRelease`, signature verification, and `adb install`/launch smoke test **not run** |
+| Native Android build | `expo prebuild` + Gradle `assembleDebug` | **observed green** in GitHub Actions run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720) (unsigned debug APK) |
+| Signed production release | `release.yml`: `assembleRelease` + `bundleRelease`, injected production keystore | **observed green** in run [47429551910](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47429551910): APK+AAB signed, APK/AAB certificate SHA-256 match, tag `v0.1.0`, [GitHub Release](https://github.com/habibbrox2/CloudflarePilot/releases/tag/v0.1.0) with artifacts + `.sha256`. **Device install/launch smoke test not run** |
 | iOS build | `expo run:ios` / Xcode | **NOT RUN — blocked**, Windows host |
 
 ## M1 checklist status
 
-See [`m1-checklist.md`](m1-checklist.md). The Android `assembleDebug` build is
-**observed green**; the following must not be reported as passed:
+See [`m1-checklist.md`](m1-checklist.md). The Android `assembleDebug` build and
+the signed `v0.1.0` release are **observed green**; the following must not be
+reported as passed:
 
 - **Android installation smoke test** — not run. Needs `adb` plus an emulator or
   device. Suggested command in a proper environment:
   `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:android`.
-- **Signed Android release build** (`assembleRelease` + `bundleRelease`) — not run.
 - **Run iOS build validation** — blocked. Needs macOS + Xcode + CocoaPods;
   `corepack pnpm --filter @cloudflarepilot/mobile exec expo run:ios`.
 

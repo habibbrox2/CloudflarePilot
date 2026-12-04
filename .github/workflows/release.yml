@@ -68,9 +68,9 @@ jobs:
         run: test -f pnpm-lock.yaml
 
       - name: Install locked dependencies
+        # No NODE_ENV here: Metro needs the full dependency tree (including
+        # babel-preset-expo) later; production mode is set on the build step.
         run: pnpm install --frozen-lockfile --ignore-scripts
-        env:
-          NODE_ENV: production
 
       - name: Resolve release version and tag
         id: version
@@ -127,6 +127,8 @@ jobs:
         working-directory: apps/mobile/android
         shell: bash
         env:
+          # Expo CLI requires NODE_ENV for the release JS bundle.
+          NODE_ENV: production
           # Secrets passed via environment; values are never logged or echoed.
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}

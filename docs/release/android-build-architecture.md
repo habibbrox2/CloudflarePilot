@@ -84,6 +84,22 @@ advisories; `pnpm audit --audit-level=high` exits 0) and remove the unnecessary
 `react-native-worklets@0.5.1` `codegenConfig.name` patch. `@react-native/codegen`
 stays on `glob@9.3.5`.
 
+## Resolved: release JS bundle could not find `babel-preset-expo`
+
+First signed release attempt ([release run 47427328255](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47427328255),
+`f352db5`) failed at `:app:createBundleReleaseJsAndAssets` with
+`Cannot find module 'babel-preset-expo'`. Debug builds never bundle JS and
+`expo export` resolves the preset through Expo CLI, so CI stayed green.
+
+With pnpm's isolated `node_modules`, the app may only resolve what it declares.
+`apps/mobile/babel.config.js` uses `babel-preset-expo`, so it is now an explicit
+`devDependency` of `@cloudflarepilot/mobile` (`~54.0.12`, the same range `expo`
+itself depends on). The Gradle build step also sets `NODE_ENV=production`
+(Expo CLI requires it for the release bundle); the install step does not.
+
+Observed locally: `expo export --platform android` with `NODE_ENV=production`
+passes and `expo install --check` reports "Dependencies are up to date".
+
 ## Observed evidence
 
 - `native-build.yml` run [47423857720](https://github.com/habibbrox2/CloudflarePilot/actions/runs/47423857720)

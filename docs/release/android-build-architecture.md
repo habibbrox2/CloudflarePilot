@@ -39,7 +39,10 @@ Outputs: `apps/mobile/android/app/build/outputs/{apk/debug,apk/release,bundle/re
 | `ci.yml` | push/PR + manual | – | source validation | no |
 | `debug-build.yml` | `workflow_dispatch` | – | unsigned `app-debug.apk` | no |
 | `native-build.yml` | `workflow_dispatch` (+`confirm=build`,`native-build`) | `native-build` | unsigned native validation (APK + iOS sim) | **no** |
-| `release.yml` | `workflow_dispatch` + approval | `production` | **signed APK + AAB + SHA-256** | **one auto tag + one auto GitHub Release** |
+| `release.yml` | `workflow_dispatch` (manual only) | `production` | **signed APK + AAB + SHA-256** | **one auto tag + one auto GitHub Release** |
+
+The `production` environment scopes the signing secrets. It has **no required
+reviewer**; dispatching the manual workflow is the release authorization.
 
 ## Signing
 
@@ -53,11 +56,12 @@ Temporary keystore in `$RUNNER_TEMP`, `chmod 600`, removed after build. `secrets
 
 ## Verification
 
-`scripts/verify-android-artifacts.mjs` (existence/non-empty + best-effort
-`apksigner verify --verbose --print-certs` + `jarsigner -verify`); `sha256sum`
-`.sha256`. Plus typecheck/ESLint/Jest/Expo-compat + `expo export`; native
-`assembleDebug/assembleRelease/bundleRelease`; ADB install/launch smoke test;
-functional checks; **manual release approval**.
+`scripts/verify-android-artifacts.mjs` (existence/non-empty, rejects the
+Android debug certificate, verifies the APK with `apksigner` and the AAB with
+`keytool`, and requires matching APK/AAB signing certificates when digests are
+available); `sha256sum` `.sha256`. Plus typecheck/ESLint/Jest/Expo-compat +
+`expo export`; native `assembleDebug/assembleRelease/bundleRelease`; ADB
+install/launch smoke test; functional checks; **explicit manual dispatch**.
 
 ## Release (only `release.yml`)
 
@@ -65,7 +69,6 @@ SemVer `MAJOR.MINOR.PATCH`; `versionCode` increments per release; tag `vX.Y.Z`;
 `dry_run`; `version`; APK+AAB same version+identity; no duplicate tag/release;
 no Play auto-upload; `native-build` does **not** tag/release. **No production
 release until native build + smoke test observed green.**
-
 ## Current known blocker
 
 Native `compileDebugJavaWithJavac` fails (not my CI `glob@9.3.5` codegen fix,

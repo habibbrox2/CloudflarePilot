@@ -1,11 +1,10 @@
 name: Production release build
 
-# Manual only + approval-gated. Builds a SIGNED Android release binary,
+# Manual only (workflow_dispatch). Builds a SIGNED Android release binary,
 # creates an automatic git tag, and publishes an automatic GitHub Release
 # with the artifact attached. Never runs from push/PR CI.
-# NOTE: the existing `native-build.yml` already provides a manual approval-gated
-# native build + auto tag + release; this workflow is the dedicated,
-# production-only release path. Use one, not both, per repo policy.
+# `native-build.yml` is validation-only (no tag/release); this workflow is the
+# single production release path.
 on:
   workflow_dispatch:
     inputs:
@@ -37,8 +36,8 @@ jobs:
     name: Signed build + auto tag + auto release
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    # Approval gate: configure the "production" environment in repository
-    # settings with required reviewers; the job pauses for approval.
+    # `production` scopes the signing secrets to this job. It has no required
+    # reviewers; dispatching this manual workflow is the release authorization.
     environment: production
     permissions:
       contents: write

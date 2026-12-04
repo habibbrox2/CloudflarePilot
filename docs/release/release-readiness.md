@@ -31,7 +31,9 @@ document is a handoff, not a claim of production readiness.
   1.6 SBOM **1252 components, 100 % license coverage, schema-validated**.
   See `docs/licensing/`, `docs/sbom/`, `THIRD_PARTY_NOTICES.md`, `NOTICE`.
 - **CI**: `.github/workflows/ci.yml` `validate` + `web-a11y`, no automatic
-  production deployment; **all release workflows manual and approval-gated**.
+  production deployment; **all release workflows are manual only**
+  (`workflow_dispatch`), never triggered by push/PR. The `production`
+  environment scopes signing secrets and has no required reviewer.
   **Observed green on PR #1**: CI run 47150781957.
 
 ## Verification performed on this host (observed output)
@@ -110,10 +112,10 @@ and must not be reported as passed:
 
 ## Native build validation workflow
 
-`.github/workflows/native-build.yml` adds a **manual, approval-gated** native build check (no secrets, no store upload, no signing, no deploy):
+`.github/workflows/native-build.yml` adds a **manual** native build check (no secrets, no store upload, no signing, no deploy):
 
 - `workflow_dispatch` only; requires typing `build` in `confirm`.
-- references GitHub Environment `native-build` (create it with required reviewers for hard approval; not created here).
+- references GitHub Environment `native-build` (exists; no required reviewer).
 - **Android** (`ubuntu-latest`, JDK 17 Temurin, Android SDK): `expo prebuild --platform android` + `./gradlew assembleDebug`, uploads `android-debug-apk`.
 - **iOS** (`macos-15`, Xcode, CocoaPods): `expo prebuild --platform ios` + `pod install` + `xcodebuild ... CODE_SIGNING_ALLOWED=NO ... build`, verifies `CloudflarePilot.app`.
 - produces **debug/unsigned** artifacts; **not** a production release.

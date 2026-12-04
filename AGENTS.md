@@ -80,7 +80,7 @@ product.
 
 - Say a check passed only after you have seen it pass. Android JS export is not a native Android build. Web Playwright is not mobile QA.
 - Native Android and iOS builds are environment-gated. Do not mark them done on a host without JDK/Android SDK or macOS/Xcode.
-- CI (`.github/workflows/ci.yml`) does not deploy. Native build and release workflows are manual and approval-gated. Do not add an automatic production deploy, tag, or store submission.
+- CI (`.github/workflows/ci.yml`) does not deploy. Native build and release workflows are manual (`workflow_dispatch`) and never run from push/PR CI. The `production` environment scopes signing secrets and has no required reviewer; dispatching `release.yml` is the release authorization. Do not add an automatic production deploy, tag, or store submission.
 - Do not force-push, rewrite history, or reset the repository unless the user explicitly asks.
 
 ## When editing

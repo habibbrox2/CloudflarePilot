@@ -39,6 +39,11 @@
 - Never claim tests or builds passed unless they were executed and results
   observed.
 - Keep platform release workflows manual and approval-gated.
+- Do not open a new worktree or branch for every feature or task; work on a
+  single branch. If a worktree or branch is created anyway, then after
+  committing and pushing it, open a PR and merge it into `main`, and then
+  delete it (remove the local/remote branch and any worktree; do not leave
+  merged branches or worktrees behind).
 
 ## Build and release workflows
 

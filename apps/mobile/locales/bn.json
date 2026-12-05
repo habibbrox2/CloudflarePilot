@@ -71,7 +71,10 @@
   "update": {
     "title_play": "আপডেট উপলব্ধ",
     "subtitle_store": "নতুন একটি সংস্করণ উপলব্ধ",
-    "update_now": "আপডেট"
+    "update_now": "আপডেট",
+    "downloading": "আপডেট ডাউনলোড হচ্ছে… {{percent}}%",
+    "download_failed": "আপডেট ডাউনলোড করা যায়নি। রিলিজ পেজ থেকে ইনস্টল করুন।",
+    "play_protect_note": "Play Protect ইনস্টলার স্ক্যান করতে পারে। উৎস বিশ্বস্ত হলে তবেই এগিয়ে যান; Play Protect কখনো বন্ধ করবেন না।"
   },
   "settings": {
     "language": "ভাষা",

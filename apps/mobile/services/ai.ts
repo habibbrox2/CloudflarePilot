@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import { logError } from './error-log';
-import { getAuthConfig, runWorkersAi } from './cloudflare';
+import { getAuthConfig, runWorkersAi, searchAIModels } from './cloudflare';
 import {
   asArr, asBool, asEnum, asNum, asObj, asStr,
   ACTION_KINDS, normalizeProposal,
@@ -207,61 +207,168 @@ function sanitize(value: unknown, depth = 0): unknown {
   return undefined;
 }
 
-function parseJson(text: string): Record<string, unknown> | null {
-  const start = text.indexOf('{');
-  const end = text.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
+function tryParseObject(slice: string): Record<string, unknown> | null {
   try {
-    const value = JSON.parse(text.slice(start, end + 1));
-    return asObj(value);
+    return asObj(JSON.parse(slice));
+  } catch {
+    // Models often leave a trailing comma before a closing bracket.
+    try {
+      return asObj(JSON.parse(slice.replace(/,\s*([}\]])/g, '$1')));
+    } catch {
+      return null;
+    }
+  }
+}
+
+/** Pull the first JSON object out of model text, tolerating fences and prose. */
+function parseJson(text: string): Record<string, unknown> | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidates = fenced?.[1] ? [fenced[1], trimmed] : [trimmed];
+  for (const candidate of candidates) {
+    const start = candidate.indexOf('{');
+    const end = candidate.lastIndexOf('}');
+    if (start < 0 || end <= start) continue;
+    const parsed = tryParseObject(candidate.slice(start, end + 1));
+    if (parsed) return parsed;
+  }
+  return null;
+}
+
+/** A plain-language chat answer, used when the model ignored the JSON shape. */
+function plainReply(text: string): string {
+  return text
+    .replace(/```(?:json)?/gi, '')
+    .replace(/```/g, '')
+    .trim()
+    .slice(0, 4000);
+}
+
+function modelError(e: any): AiError {
+  const status = e?.response?.status;
+  const cloudflareMessage = e?.response?.data?.errors?.[0]?.message;
+  const detail = typeof cloudflareMessage === 'string' ? cloudflareMessage.slice(0, 240) : '';
+  if (status === 401) {
+    return new AiError('auth', detail || 'Your Cloudflare session expired. Sign in again.');
+  }
+  if (status === 403) {
+    return new AiError('permission', detail || 'Cloudflare refused the request. The token needs Workers AI access for this account.');
+  }
+  if (status === 429) return new AiError('quota', 'Cloudflare rate limit reached. Try again shortly.');
+  const message = detail || (typeof e?.message === 'string' ? e.message.slice(0, 200) : 'Workers AI request failed');
+  return new AiError('server', message);
+}
+
+/** True when the configured model does not exist for this account. */
+function isModelUnavailable(e: any): boolean {
+  const status = e?.response?.status;
+  const message = String(e?.response?.data?.errors?.[0]?.message ?? e?.message ?? '');
+  return status === 404 || /model/i.test(message) && /not found|no such|does not exist|unsupported/i.test(message);
+}
+
+/** Cached model that actually exists on the signed-in account. */
+let resolvedModel: string | null = null;
+
+async function pickFallbackModel(accountId: string): Promise<string | null> {
+  try {
+    const res = await searchAIModels(accountId);
+    const models = res.result ?? [];
+    const textModel = models.find((m) => /text generation/i.test(m.task?.name ?? '') && /^@cf\//.test(m.name));
+    const anyModel = models.find((m) => /^@cf\//.test(m.name));
+    return textModel?.name ?? anyModel?.name ?? null;
   } catch {
     return null;
   }
 }
 
-function modelError(e: any): AiError {
-  const status = e?.response?.status;
-  if (status === 401 || status === 403) {
-    return new AiError('permission', 'Cloudflare rejected the request. The token needs Workers AI access.');
+/** Run a model call, switching to an available model when the configured one is gone. */
+async function callModel(accountId: string, body: Record<string, unknown>): Promise<string> {
+  const primary = resolvedModel ?? MODEL;
+  try {
+    const res = await runWorkersAi<{ response?: string }>(accountId, primary, body);
+    return res.response ?? '';
+  } catch (e) {
+    if (!isModelUnavailable(e)) throw e;
+    const fallback = await pickFallbackModel(accountId);
+    if (!fallback || fallback === primary) throw e;
+    resolvedModel = fallback;
+    const res = await runWorkersAi<{ response?: string }>(accountId, fallback, body);
+    return res.response ?? '';
   }
-  if (status === 429) return new AiError('quota', 'Cloudflare rate limit reached');
-  const message = typeof e?.message === 'string' ? e.message.slice(0, 200) : 'Workers AI request failed';
-  return new AiError('server', message);
 }
 
 async function askModel(
   system: string,
   data: unknown,
   validate: (raw: unknown) => unknown,
-  accountId: string
+  accountId: string,
+  path: string
 ): Promise<any> {
   const messages = [
     { role: 'system', content: system },
     { role: 'user', content: JSON.stringify(sanitize(data)).slice(0, 16000) },
   ];
-  let text: string;
+  let text = '';
   try {
-    const res = await runWorkersAi<{ response?: string }>(accountId, MODEL, {
+    text = await callModel(accountId, {
       messages,
       response_format: { type: 'json_object' },
       max_tokens: 1400,
     });
-    text = res.response ?? '';
   } catch (e) {
     // Not every model supports JSON mode. Other than auth/quota failures, retry
     // once without it and parse the free-form response locally.
     const status = (e as any)?.response?.status;
     if (status === 401 || status === 403 || status === 429) throw modelError(e);
     try {
-      const res = await runWorkersAi<{ response?: string }>(accountId, MODEL, { messages, max_tokens: 1400 });
-      text = res.response ?? '';
+      text = await callModel(accountId, { messages, max_tokens: 1400 });
     } catch (retryError) {
       throw modelError(retryError);
     }
   }
+
+  if (!text.trim()) {
+    // Some models answer an unsupported JSON-mode request with an empty string.
+    try {
+      text = await callModel(accountId, {
+        messages: [...messages, { role: 'user', content: 'Return the JSON object now, nothing else.' }],
+        max_tokens: 1400,
+      });
+    } catch {
+      // fall through to the parse/repair path below
+    }
+  }
+
   const parsed = parseJson(text);
-  if (!parsed) throw new AiError('server', 'AI returned an invalid response');
-  return validate(parsed);
+  if (parsed) return validate(parsed);
+
+  if (path === '/chat') {
+    const reply = plainReply(text);
+    if (!reply) throw new AiError('server', 'The AI model returned an empty reply. Try again.');
+    // A chat answer is still useful as plain text; never fail the whole message
+    // just because the model ignored the JSON shape.
+    return validate({ reply, actions: [] });
+  }
+
+  // One repair attempt: ask the model to convert its own answer to the schema.
+  if (text.trim()) {
+    try {
+      const repaired = await callModel(accountId, {
+        messages: [
+          { role: 'system', content: 'Convert the assistant answer into ONLY the JSON object described by the original instructions. No prose, no markdown.' },
+          { role: 'user', content: text.slice(0, 8000) },
+        ],
+        max_tokens: 1400,
+      });
+      const again = parseJson(repaired);
+      if (again) return validate(again);
+    } catch (e) {
+      const status = (e as any)?.response?.status;
+      if (status === 401 || status === 403 || status === 429) throw modelError(e);
+    }
+  }
+  throw new AiError('server', 'AI returned an invalid response');
 }
 
 function requireAccount(body?: unknown): string {
@@ -402,7 +509,7 @@ function validateFor(path: string, raw: unknown): unknown {
 async function post<T>(path: string, body: unknown): Promise<T> {
   if (HAS_HOSTED_BACKEND) return postHosted<T>(path, body);
   if (!AI_CONFIGURED) throw new AiError('config', 'AI is not available for this session');
-  const result = await askModel(PROMPTS[path] ?? JSON_RULE, body, (raw) => validateFor(path, raw), requireAccount(body));
+  const result = await askModel(PROMPTS[path] ?? JSON_RULE, body, (raw) => validateFor(path, raw), requireAccount(body), path);
   usageChanged();
   return result as T;
 }

@@ -83,7 +83,7 @@ export default function AiAuditScreen() {
     } catch (e: any) {
       if (e instanceof AiError) {
         setError({ code: e.code, message: e.message });
-        if (e.code === 'quota' || e.code === 'auth') setShowPaywall(true);
+        if (e.code === 'quota') setShowPaywall(true);
       } else {
         setError({ code: 'server', message: e?.message ?? 'Audit failed' });
       }
@@ -101,7 +101,7 @@ export default function AiAuditScreen() {
   const scoreColor = (score: number) =>
     score >= 80 ? colors.success : score >= 55 ? colors.warning : colors.error;
 
-  const needsPlan = error?.code === 'quota' || error?.code === 'auth';
+  const needsPlan = error?.code === 'quota';
 
   if (!ai.AI_CONFIGURED) {
     return (
@@ -159,10 +159,10 @@ export default function AiAuditScreen() {
             <IconCircle name="error-circle" tone="error" />
             <View style={styles.errorBodyWrap}>
               <Text style={[styles.errorTitle, { color: colors.text }]}>
-                {error.code === 'quota' ? t('ai.quota_title') : error.code === 'auth' ? t('ai.sub_title') : t('common.error')}
+                {error.code === 'quota' ? t('ai.quota_title') : t('common.error')}
               </Text>
               <Text style={[styles.errorBody, { color: colors.textSecondary }]}>
-                {error.code === 'quota' ? t('ai.quota_body') : error.code === 'auth' ? t('ai.sub_body') : error.message}
+                {error.code === 'quota' ? t('ai.quota_body') : error.message}
               </Text>
               {needsPlan && (
                 <Button

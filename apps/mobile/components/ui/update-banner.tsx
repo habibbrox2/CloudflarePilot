@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View, Text, TouchableOpacity, Platform } from 'react-native';
+import { StyleSheet, View, Text, TouchableOpacity, Platform, ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './icon';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing, FontSize, Radius } from '@/constants/theme';
 import { CURRENT_VERSION } from '@/services/version-check';
-import { hasPlayUpdate, startPlayUpdate } from '@/services/play-update';
+import { downloadAndInstallUpdate, hasPlayUpdate, startPlayUpdate } from '@/services/play-update';
 
 const STORAGE_KEY = 'cf_update_dismissed';
 
@@ -26,6 +26,9 @@ export function UpdateBanner() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const [available, setAvailable] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [percent, setPercent] = useState(0);
+  const [note, setNote] = useState('');
 
   useEffect(() => {
     (async () => {
@@ -44,7 +47,22 @@ export function UpdateBanner() {
     setAvailable(false);
   };
 
-  const update = () => { startPlayUpdate(); };
+  const update = async () => {
+    setBusy(true);
+    setNote('');
+    setPercent(0);
+    try {
+      const result = await downloadAndInstallUpdate((received, total) => {
+        if (total > 0) setPercent(Math.min(100, Math.round((received / total) * 100)));
+      });
+      // The installer runs outside the app; explain Play Protect before it appears.
+      if (result === 'installer') setNote(t('update.play_protect_note'));
+    } catch (e: any) {
+      setNote(e?.message ? String(e.message).slice(0, 160) : t('update.download_failed'));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <View style={[styles.banner, { backgroundColor: colors.primary }]}>
@@ -54,11 +72,14 @@ export function UpdateBanner() {
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{t('update.title_play')}</Text>
         <Text style={styles.subtitle}>
-          {t('update.subtitle_store')}
+          {busy ? t('update.downloading', { percent }) : t('update.subtitle_store')}
         </Text>
+        {!!note && <Text style={styles.note}>{note}</Text>}
       </View>
-      <TouchableOpacity onPress={update} style={styles.actionBtn} activeOpacity={0.8}>
-        <Text style={styles.actionText}>{t('update.update_now')}</Text>
+      <TouchableOpacity onPress={update} disabled={busy} style={styles.actionBtn} activeOpacity={0.8}>
+        {busy
+          ? <ActivityIndicator size="small" color={colors.primary} />
+          : <Text style={[styles.actionText, { color: colors.primary }]}>{t('update.update_now')}</Text>}
       </TouchableOpacity>
       <TouchableOpacity onPress={dismiss} hitSlop={8} style={{ padding: 4 }}>
         <Icon name="close" size={18} color="rgba(255,255,255,0.7)" />
@@ -94,11 +115,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 1,
   },
+  note: {
+    color: 'rgba(255,255,255,0.85)',
+    fontSize: 10,
+    marginTop: 2,
+  },
   actionBtn: {
     backgroundColor: '#FFF',
     paddingHorizontal: Spacing.md,
     paddingVertical: 8,
     borderRadius: Radius.full,
+    minWidth: 64,
+    alignItems: 'center',
   },
   actionText: {
     fontSize: FontSize.xs,

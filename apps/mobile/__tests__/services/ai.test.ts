@@ -98,14 +98,29 @@ describe('Workers AI chat', () => {
     expect(prompt).toContain('[redacted]');
   });
 
-  it('maps a missing permission and a malformed response to actionable errors', async () => {
+  it('surfaces the Cloudflare permission message', async () => {
     const ai = configured();
-    mockRunWorkersAi.mockRejectedValueOnce({ response: { status: 403 }, message: 'Forbidden' });
+    mockRunWorkersAi.mockRejectedValueOnce({
+      response: { status: 403, data: { errors: [{ code: 10000, message: 'Workers AI requires a payment method' }] } },
+      message: 'Forbidden',
+    });
     await expect(ai.chatAssistant({ messages: [], context: {}, language: 'en' }))
-      .rejects.toMatchObject({ code: 'permission' });
+      .rejects.toMatchObject({ code: 'permission', message: 'Workers AI requires a payment method' });
+  });
 
-    mockRunWorkersAi.mockResolvedValueOnce({ response: 'not json' });
-    await expect(ai.chatAssistant({ messages: [], context: {}, language: 'en' }))
-      .rejects.toMatchObject({ code: 'server' });
+  it('keeps a plain-text chat answer instead of failing on non-JSON output', async () => {
+    const ai = configured();
+    mockRunWorkersAi.mockResolvedValueOnce({ response: 'Your site is slow because the origin takes 3s to respond.' });
+    const res = await ai.chatAssistant({ messages: [], context: {}, language: 'en' });
+    expect(res.reply).toContain('origin takes 3s');
+    expect(res.actions).toEqual([]);
+  });
+
+  it('still reports a malformed response for non-chat endpoints', async () => {
+    const ai = configured();
+    mockRunWorkersAi.mockResolvedValue({ response: 'not json' });
+    await expect(ai.auditZone({
+      zoneName: 'example.com', settings: {}, dnsSummary: [], hasDmarc: false, hasSpf: true, threats24h: 0, language: 'en',
+    })).rejects.toMatchObject({ code: 'server' });
   });
 });

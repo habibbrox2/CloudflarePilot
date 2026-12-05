@@ -41,6 +41,12 @@ jobs:
     environment: production
     permissions:
       contents: write
+    # Public, non-secret integration config. Variables may be empty: app.config.ts
+    # then keeps OAuth and the optional hosted AI facade fail-closed.
+    env:
+      EXPO_PUBLIC_OAUTH_CLIENT_ID: ${{ vars.EXPO_PUBLIC_OAUTH_CLIENT_ID }}
+      EXPO_PUBLIC_OAUTH_REDIRECT_URI: ${{ vars.EXPO_PUBLIC_OAUTH_REDIRECT_URI }}
+      EXPO_PUBLIC_WORKERS_AI_MODEL: ${{ vars.EXPO_PUBLIC_WORKERS_AI_MODEL }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5

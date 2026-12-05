@@ -20,7 +20,8 @@ This repository uses a workspace-based modular monolith:
 - `apps/mobile` — Expo application for Android and iOS
 - `apps/web` — browser application
 - `packages/*` — shared domain, API, storage, UI, and feature modules
-- `services/cloudflare-api` — Cloudflare Worker API facade (planned)
+- `services/oauth-redirect-worker` — HTTPS redirect hop for Cloudflare OAuth (deployable)
+- `services/cloudflare-api` — optional Worker API facade (planned)
 - `docs` — architecture, security, licensing, API, and release documentation
 
 ## Prerequisites

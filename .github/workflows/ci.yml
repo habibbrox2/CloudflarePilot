@@ -55,6 +55,10 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    env:
+      EXPO_PUBLIC_OAUTH_CLIENT_ID: ${{ vars.EXPO_PUBLIC_OAUTH_CLIENT_ID }}
+      EXPO_PUBLIC_OAUTH_REDIRECT_URI: ${{ vars.EXPO_PUBLIC_OAUTH_REDIRECT_URI }}
+      EXPO_PUBLIC_WORKERS_AI_MODEL: ${{ vars.EXPO_PUBLIC_WORKERS_AI_MODEL }}
     steps:
       - name: Checkout latest main or pull request revision
         uses: actions/checkout@v5

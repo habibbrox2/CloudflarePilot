@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import { uuid } from 'expo-modules-core';
+import Constants from 'expo-constants';
 import { AuthConfig } from './types';
 
 /**
@@ -13,11 +14,21 @@ import { AuthConfig } from './types';
  */
 /**
  * OAuth needs a Cloudflare OAuth client owned by CloudflarePilot and an https
- * redirect hop. Both are unset in this build, so the OAuth entry point is
- * hidden; API token sign-in does not depend on them.
+ * redirect hop. Both are supplied at build time through `expo.extra` by
+ * `app.config.ts` (EXPO_PUBLIC_OAUTH_CLIENT_ID / EXPO_PUBLIC_OAUTH_REDIRECT_URI).
+ * Missing or invalid values keep the button hidden; API token sign-in does not
+ * depend on them.
  */
-export const OAUTH_CLIENT_ID = '';
-export const OAUTH_REDIRECT_URI = '';
+const extra = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
+const readExtra = (key: string): string => {
+  const value = extra[key];
+  return typeof value === 'string' ? value.trim() : '';
+};
+
+export const OAUTH_CLIENT_ID = readExtra('oauthClientId');
+const redirect = readExtra('oauthRedirectUri').replace(/\/+$/, '');
+/** Cloudflare only allows https redirect URLs; anything else stays disabled. */
+export const OAUTH_REDIRECT_URI = /^https:\/\/\S+$/.test(redirect) ? redirect : '';
 export const OAUTH_CONFIGURED = OAUTH_CLIENT_ID.length > 0 && OAUTH_REDIRECT_URI.length > 0;
 /** Where the redirect hop sends the browser; the custom tab closes when it sees this. */
 export const OAUTH_APP_RETURN = 'cloudflarepilot://oauth/callback';

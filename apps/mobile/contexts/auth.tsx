@@ -4,6 +4,7 @@ import * as CF from '@/services/cloudflare';
 import * as profiles from '@/services/profiles';
 import { Profile } from '@/services/profiles';
 import { revokeOAuth } from '@/services/oauth';
+import { setAiAccountId } from '@/services/ai';
 
 interface CFAccount {
   id: string;
@@ -176,6 +177,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, profiles: list, activeProfileId: active?.id ?? null }));
     return active;
   }, []);
+
+  // Workers AI runs on the signed-in user's account. Keep the AI gate and the
+  // account id in sync with the session (login, account switch, sign out).
+  useEffect(() => {
+    setAiAccountId(state.isAuthenticated ? state.accountId : null);
+  }, [state.isAuthenticated, state.accountId]);
 
   useEffect(() => {
     (async () => {

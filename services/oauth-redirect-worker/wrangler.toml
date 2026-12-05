@@ -1,0 +1,6 @@
+name = "cloudflarepilot-oauth"
+main = "src/index.ts"
+compatibility_date = "2026-12-05"
+
+[vars]
+APP_RETURN = "cloudflarepilot://oauth/callback"

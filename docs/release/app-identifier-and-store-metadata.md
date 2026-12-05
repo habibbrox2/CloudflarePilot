@@ -11,11 +11,11 @@ store submission is authorized or performed.**
 | Android `applicationId` | `online.broxlab.cloudflarepilot` | `apps/mobile/app.json` → `android.package`; verified in `expo config --type public` output |
 | iOS `bundleIdentifier` | `online.broxlab.cloudflarepilot` | `apps/mobile/app.json` → `ios.bundleIdentifier`; verified in `expo config --type public` output |
 | App scheme | `cloudflarepilot` | `apps/mobile/app.json` → `scheme`; OAuth redirect `cloudflarepilot://oauth/callback` in `services/oauth.ts` |
-| OAuth redirect | `cloudflarepilot://oauth/callback` (`OAUTH_APP_RETURN`); **client id / redirect empty by default**, `OAUTH_CONFIGURED=false` | `apps/mobile/services/oauth.ts` |
+| OAuth redirect | App return `cloudflarepilot://oauth/callback` (`OAUTH_APP_RETURN`); HTTPS redirect/client id come from `EXPO_PUBLIC_OAUTH_*` via `app.config.ts`, empty by default (`OAUTH_CONFIGURED=false`) | `apps/mobile/services/oauth.ts`, `app.config.ts`, `services/oauth-redirect-worker/` |
 | Quick-tile / widget module | `online.broxlab.cloudflarepilot.quicktile.QuickTileModule` | `apps/mobile/modules/cf-quick-tile`, `expo-module.config.json` |
 | Android widgets | `ZoneStatus`, `ZoneTraffic` (names only) | `apps/mobile/app.json` → `react-native-android-widget` |
-| Android `versionCode` | `1` | `apps/mobile/app.json` |
-| `version` | `0.1.0` | `apps/mobile/app.json`, `apps/web/package.json`, `apps/mobile/package.json` |
+| Android `versionCode` | `3` | `apps/mobile/app.json` |
+| `version` | `0.1.2` (mobile) | `apps/mobile/app.json` |
 | Expo `slug` | `cloudflarepilot` | `apps/mobile/app.json` |
 | Expo `name` | `CloudflarePilot` | `apps/mobile/app.json` |
 | **EAS project ID** | **absent** | `app.json` has no `extra.eas.projectId`; no `eas.json`. Required for EAS Build, not for `expo export`. |
@@ -62,7 +62,7 @@ and `pnpm-lock.yaml`: no `id.imtaqin.*`, no `cfmobile` scheme/package, no
 | Content rating questionnaire | **not completed** | Required; app reads/writes Cloudflare configuration, no user content sharing, no ads, no purchases |
 | `com.android.vending.BILLING` | **not requested** (no billing) | Confirm absent from final manifest |
 | Ads declared | **no** | Ad-free; confirm `android.permissions` in `app.json` contains no billing permission |
-| Data safety form | **not completed** | App stores credentials locally in hardware-backed storage; sends data only to `api.cloudflare.com` and, if configured, `expo.extra.aiBaseUrl`. **No third-party analytics/ads.** `services/analytics.ts` `track()` is a no-op on web and when `expo.extra.aiBaseUrl` is empty; `apps/mobile/app.json` ships no `extra.aiBaseUrl`, so no analytics requests are made. Analytics can additionally be switched off in Settings. Re-verify in the final native manifest |
+| Data safety form | **not completed** | App stores credentials locally in hardware-backed storage; sends data only to `api.cloudflare.com` (including Workers AI prompts, using the signed-in user's own token) and, if configured, the optional `expo.extra.aiBaseUrl` hosted facade. **No third-party analytics/ads.** `services/analytics.ts` `track()` is a no-op on web and when `expo.extra.aiBaseUrl` is empty; `apps/mobile/app.json` ships no `extra.aiBaseUrl`, so no analytics requests are made. Analytics can additionally be switched off in Settings. Re-verify in the final native manifest |
 | Privacy policy URL | **not published** | Required; repo has `SECURITY.md`/`NOTICE` but no hosted privacy policy |
 | Target API level / `versionCode` | `versionCode 1`; native target verified only at native build | Android native build is environment-blocked on this host; verify with `expo prebuild` + Gradle in CI |
 | Signing keystore | **not created** | User-owned; required; never commit (`.gitignore` ignores `*.keystore`, `*.jks`) |

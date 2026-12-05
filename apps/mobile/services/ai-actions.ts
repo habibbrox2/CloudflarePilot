@@ -1,26 +1,21 @@
 import * as api from '@/services/cloudflare';
-import { ActionProposal, ChatContext } from '@/services/ai';
+import type { ActionProposal, ChatContext } from '@/services/ai';
+import { DESTRUCTIVE, REQUIRES, validateActionParams } from '@/services/ai-action-policy';
 
 /**
- * Maps an ActionProposal.kind (defined by the chat worker) to the real
- * Cloudflare API call. This is the only place an AI-proposed action turns
- * into an actual mutation — the worker can only ever suggest a `kind` +
- * `params`, never call the Cloudflare API directly.
+ * Maps an ActionProposal.kind (produced by the AI policy layer) to the real
+ * Cloudflare API call. This is the only place an AI-proposed action turns into
+ * an actual mutation — the model can never call the Cloudflare API itself.
  *
- * Extensible by design: add a new entry here (and teach the worker to emit
- * matching `kind`/`params`) to cover more products. `destructive` controls
- * default confirmation behavior in the chat UI.
+ * Both the destructive flag and the parameters come from ai-action-policy, not
+ * from the model. Parameters are validated again here before any API call.
  */
 interface ActionHandler {
-  destructive: boolean;
-  requires: ('zoneId' | 'accountId')[];
   run: (params: Record<string, any>, ctx: ChatContext) => Promise<any>;
 }
 
 export const ACTION_REGISTRY: Record<string, ActionHandler> = {
   'dns.create': {
-    destructive: false,
-    requires: ['zoneId'],
     run: (p, ctx) => api.createDnsRecord(ctx.zoneId!, {
       type: p.type,
       name: p.name,
@@ -32,8 +27,6 @@ export const ACTION_REGISTRY: Record<string, ActionHandler> = {
     }),
   },
   'dns.update': {
-    destructive: false,
-    requires: ['zoneId'],
     run: (p, ctx) => api.updateDnsRecord(ctx.zoneId!, p.id, {
       type: p.type,
       name: p.name,
@@ -45,40 +38,25 @@ export const ACTION_REGISTRY: Record<string, ActionHandler> = {
     }),
   },
   'dns.delete': {
-    destructive: true,
-    requires: ['zoneId'],
     run: (p, ctx) => api.deleteDnsRecord(ctx.zoneId!, p.id),
   },
   'zone.setting': {
-    destructive: false,
-    requires: ['zoneId'],
     run: (p, ctx) => api.updateZoneSetting(ctx.zoneId!, p.settingId, p.value),
   },
   'zone.pause': {
-    destructive: true,
-    requires: ['zoneId'],
     run: (_p, ctx) => api.pauseZone(ctx.zoneId!),
   },
   'zone.unpause': {
-    destructive: false,
-    requires: ['zoneId'],
     run: (_p, ctx) => api.unpauseZone(ctx.zoneId!),
   },
   'cache.purge_all': {
-    destructive: true,
-    requires: ['zoneId'],
     run: (_p, ctx) => api.purgeAllCache(ctx.zoneId!),
   },
   'cache.purge_urls': {
-    destructive: false,
-    requires: ['zoneId'],
     run: (p, ctx) => api.purgeUrls(ctx.zoneId!, p.files),
   },
-  'registrar.update': {
-    destructive: false,
-    requires: ['accountId'],
-    run: (p, ctx) => api.updateRegistrarDomain(ctx.accountId!, p.domainName, p.update),
-  },
+  // registrar.update is intentionally not proposable by the model; it stays
+  // available to the rest of the app but is not part of the AI allowlist.
 };
 
 export function isKnownAction(kind: string): boolean {
@@ -86,14 +64,12 @@ export function isKnownAction(kind: string): boolean {
 }
 
 export function isDestructive(kind: string): boolean {
-  return ACTION_REGISTRY[kind]?.destructive ?? true;
+  return DESTRUCTIVE[kind] ?? true;
 }
 
 /** Reason the action can't run yet (missing zone/account context), or null if it's ready. */
 export function missingContext(kind: string, ctx: ChatContext): 'zoneId' | 'accountId' | null {
-  const handler = ACTION_REGISTRY[kind];
-  if (!handler) return null;
-  for (const req of handler.requires) {
+  for (const req of REQUIRES[kind] ?? []) {
     if (!ctx[req]) return req;
   }
   return null;
@@ -104,5 +80,7 @@ export async function executeAction(action: ActionProposal, ctx: ChatContext): P
   if (!handler) throw new Error(`Unknown action: ${action.kind}`);
   const missing = missingContext(action.kind, ctx);
   if (missing) throw new Error(`Missing ${missing} for this action`);
-  return handler.run(action.params, ctx);
+  const params = validateActionParams(action.kind, action.params);
+  if (!params) throw new Error('Invalid action parameters');
+  return handler.run(params, ctx);
 }

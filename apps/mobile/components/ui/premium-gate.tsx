@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button';
 import { useTheme } from '@/hooks/use-theme';
 import { Spacing, FontSize, Radius } from '@/constants/theme';
 import * as premiumService from '@/services/premium';
-import { usePremium } from '@/services/premium';
-import { useUnlocked } from '@/services/ad-reward';
 import { RewardedButton } from '@/components/ui/rewarded-button';
 
 interface PremiumGateProps {
@@ -16,9 +14,9 @@ interface PremiumGateProps {
   feature?: string;
 }
 
-export function PremiumGate({ children, feature }: PremiumGateProps) {
-  const unlocked = useUnlocked(feature ?? '');
-  return unlocked ? <>{children}</> : <PremiumPaywall feature={feature} />;
+export function PremiumGate({ children }: PremiumGateProps) {
+  // No paid tier exists: every screen is open to everyone.
+  return <>{children}</>;
 }
 
 interface PremiumPaywallProps {

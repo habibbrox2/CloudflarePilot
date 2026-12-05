@@ -10,6 +10,10 @@ export interface VersionInfo {
   releaseUrl: string;
   releaseNotes: string;
   publishedAt: string;
+  /** Signed release APK attached to the GitHub release, when present. */
+  apkUrl: string;
+  /** SHA-256 checksum published next to the APK, when present. */
+  checksumUrl: string;
 }
 
 export const CURRENT_VERSION: string = (Constants.expoConfig?.version as string) ?? '1.0.0';
@@ -28,6 +32,9 @@ export async function checkForUpdate(): Promise<VersionInfo | null> {
     const res = await axios.get(GITHUB_RELEASES_URL, { timeout: 8000 });
     const latest = String(res.data?.tag_name ?? '').replace(/^v/, '');
     if (!latest) return null;
+    const assets: { name?: string; browser_download_url?: string }[] = Array.isArray(res.data?.assets) ? res.data.assets : [];
+    const apk = assets.find((a) => String(a.name ?? '').endsWith('.apk'));
+    const checksum = assets.find((a) => String(a.name ?? '') === `${apk?.name}.sha256`);
     return {
       current: CURRENT_VERSION,
       latest,
@@ -35,6 +42,8 @@ export async function checkForUpdate(): Promise<VersionInfo | null> {
       releaseUrl: res.data?.html_url ?? '',
       releaseNotes: res.data?.body ?? '',
       publishedAt: res.data?.published_at ?? '',
+      apkUrl: apk?.browser_download_url ?? '',
+      checksumUrl: checksum?.browser_download_url ?? '',
     };
   } catch {
     return null;

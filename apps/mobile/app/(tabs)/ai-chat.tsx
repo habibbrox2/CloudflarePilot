@@ -180,7 +180,7 @@ export default function AiChatScreen() {
       // thread and return the text to the input so it can be sent again.
       setItems((prev) => prev.filter((m) => m.id !== userItem.id));
       setInput(text);
-      if (e?.code === 'quota' || e?.code === 'auth') {
+      if (e?.code === 'quota') {
         setShowPaywall(true);
       } else {
         Alert.alert(t('common.error'), e?.message ?? t('ai_chat.send_error'), [

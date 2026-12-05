@@ -10,12 +10,16 @@ readiness.
 
 - **Rebranded app**: `CloudflarePilot`, `online.broxlab.cloudflarepilot`, scheme
   `cloudflarepilot`, no upstream identifiers/backends/branding.
-- **No ads, no in-app billing, no Play Core in-app-update SDK.** `premium.ts`,
-  `ad-reward.ts`, `ad-banner`, `native-ad`, `rewarded-button`, `ai-paywall` are
-  API-compatible no-op/unlocked stubs; `play-update.ts` only checks the latest
-  GitHub release and opens the store listing / release page — it does not run an
-  in-app update session. No AdMob/IAP/in-app-update SDKs are dependencies;
-  `com.android.vending.BILLING` is not requested.
+- **No ads, no billing, no premium tier.** Every feature is unlocked for
+  everyone: `premium.ts` reports unlocked, `ad-reward.ts` reports every feature
+  unlocked, and `PremiumGate` renders its children. No AdMob/IAP/Play Billing
+  SDKs are dependencies; `com.android.vending.BILLING` is not requested.
+- **Self-update without Play Core.** `play-update.ts` checks the latest GitHub
+  release (signed APK + SHA-256 asset), downloads the APK to cache, and hands a
+  content:// URI to Android's package installer via `expo-intent-launcher`
+  (`REQUEST_INSTALL_PACKAGES`). Android shows its own confirmation and verifies
+  the signer; nothing installs silently and Play Protect is never disabled.
+  The UI explains the Play Protect prompt instead.
 - **No third-party services by default**: OAuth client/redirect come from
   `EXPO_PUBLIC_OAUTH_*` and are empty unless configured (`OAUTH_CONFIGURED=false`,
   button hidden); AI runs against the signed-in user's own account through

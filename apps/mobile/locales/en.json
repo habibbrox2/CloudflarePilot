@@ -604,7 +604,10 @@
     "update_now": "Update",
     "title_play": "Update available",
     "subtitle_play": "A newer version is ready on Google Play",
-    "subtitle_store": "A newer version is available"
+    "subtitle_store": "A newer version is available",
+    "downloading": "Downloading update… {{percent}}%",
+    "download_failed": "Could not download the update. Open the release page to install it.",
+    "play_protect_note": "Play Protect may scan the installer. Only continue if you trust this source; never disable Play Protect."
   },
   "changelog": {
     "title": "What's New",

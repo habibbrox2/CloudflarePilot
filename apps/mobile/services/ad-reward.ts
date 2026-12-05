@@ -1,11 +1,7 @@
-import { Platform } from 'react-native';
-
 /**
- * Day passes earned by watching a rewarded ad are disabled in CloudflarePilot:
- * the app ships without advertising or a rewards backend.
- *
- * The exports mirror the upstream API so feature screens can stay unchanged.
- * Every gate reports "locked", and no pass can be granted locally.
+ * CloudflarePilot ships without advertising, subscriptions or paid tiers:
+ * every feature is unlocked for everyone. The rewarded-ad day-pass API is kept
+ * as a no-op so existing screens and hooks stay compatible.
  */
 
 export const DAILY_CAP = 0;
@@ -17,11 +13,11 @@ export type FeatureKey = string;
 
 export async function initAdReward(): Promise<void> {
   // No rewarded-ad SDK is initialised.
-  void Platform;
 }
 
+/** Everything is unlocked; there is no premium or ad gate. */
 export function isUnlocked(_feature: FeatureKey): boolean {
-  return false;
+  return true;
 }
 
 export function passExpiresAt(_feature: FeatureKey): Date | null {
@@ -41,15 +37,15 @@ export function noteAdWatched(): void {
 }
 
 export function grantPass(_feature: FeatureKey): void {
-  // Passes cannot be granted without a verified ad callback.
+  // Nothing to grant: features are always unlocked.
 }
 
 export function useUnlocked(_feature: FeatureKey): boolean {
-  return false;
+  return true;
 }
 
 export function useUnlockedMap(features: FeatureKey[]): Record<FeatureKey, boolean> {
-  return Object.fromEntries(features.map((feature) => [feature, false]));
+  return Object.fromEntries(features.map((feature) => [feature, true]));
 }
 
 export function reset(): void {

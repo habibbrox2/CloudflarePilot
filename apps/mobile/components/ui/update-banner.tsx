@@ -54,7 +54,7 @@ export function UpdateBanner() {
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>{t('update.title_play')}</Text>
         <Text style={styles.subtitle}>
-          {t('update.subtitle_play')}
+          {t('update.subtitle_store')}
         </Text>
       </View>
       <TouchableOpacity onPress={update} style={styles.actionBtn} activeOpacity={0.8}>

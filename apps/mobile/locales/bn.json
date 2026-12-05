@@ -68,6 +68,11 @@
     "offline_title": "Cloudflare-এ পৌঁছাতে পারছি না",
     "offline_message": "সংযোগ যাচাই করে আবার চেষ্টা করুন। আপনি এখনও সাইন-ইন আছেন।"
   },
+  "update": {
+    "title_play": "আপডেট উপলব্ধ",
+    "subtitle_store": "নতুন একটি সংস্করণ উপলব্ধ",
+    "update_now": "আপডেট"
+  },
   "settings": {
     "language": "ভাষা",
     "appearance": "অ্যাপিয়ারেন্স",

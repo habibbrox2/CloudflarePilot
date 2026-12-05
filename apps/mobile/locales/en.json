@@ -603,7 +603,8 @@
     "subtitle": "You are on v{{current}}. Tap to see what's new.",
     "update_now": "Update",
     "title_play": "Update available",
-    "subtitle_play": "A newer version is ready on Google Play"
+    "subtitle_play": "A newer version is ready on Google Play",
+    "subtitle_store": "A newer version is available"
   },
   "changelog": {
     "title": "What's New",

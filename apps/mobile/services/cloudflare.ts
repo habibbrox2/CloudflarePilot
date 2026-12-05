@@ -3370,20 +3370,18 @@ export interface WebSearchResponse {
  * through the normal Cloudflare client, so the token still only ever reaches
  * api.cloudflare.com and is refreshed like every other API call.
  */
-export interface WorkersAiRunResult<T = Record<string, unknown>> {
-  result: T;
-  success: boolean;
-  errors: { code: number; message: string }[];
-}
-
+/** The Workers AI REST response is the usual Cloudflare envelope: `result` is the model output. */
 export async function runWorkersAi<T = Record<string, unknown>>(
   accountId: string,
   model: string,
   input: Record<string, unknown>
-): Promise<WorkersAiRunResult<T>> {
+): Promise<T> {
   if (!/^[a-f0-9]{32}$/i.test(accountId)) throw new Error('Invalid Cloudflare account id');
-  if (!/^@cf\/[a-z0-9._-]+$/i.test(model)) throw new Error('Invalid Workers AI model id');
-  const res = await post<WorkersAiRunResult<T>>(`/accounts/${accountId}/ai/run/${model}`, input);
+  // Model ids look like @cf/<author>/<model> and may contain slashes, dots and dashes.
+  if (!/^@cf\/[a-z0-9._\/-]{1,80}$/i.test(model) || model.endsWith('/')) {
+    throw new Error('Invalid Workers AI model id');
+  }
+  const res = await post<T>(`/accounts/${accountId}/ai/run/${model}`, input);
   return res.result;
 }
 

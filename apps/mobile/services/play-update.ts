@@ -1,27 +1,48 @@
-import { Linking, Platform } from 'react-native';
+import { Linking } from 'react-native';
+import { checkForUpdate } from './version-check';
 
 /**
- * Store listing for this build. Updates are delivered through Google Play; the
- * in-app "flexible update" flow from upstream required the Play Core update
- * library and a configured Play listing, so this build opens the listing
- * instead of driving an in-app update session.
+ * Lightweight update check. No Play Core / in-app update SDK is used: the app
+ * checks GitHub's latest release and, when asked, opens the store listing (or
+ * the release page when no store listing is configured).
  */
 export const PLAY_URL =
   'https://play.google.com/store/apps/details?id=online.broxlab.cloudflarepilot';
 
-/** No in-app update session is started in this build. */
+interface UpdateState {
+  hasUpdate: boolean;
+  releaseUrl: string;
+}
+
+let cached: UpdateState = { hasUpdate: false, releaseUrl: '' };
+let inFlight: Promise<void> | null = null;
+
+/** Called once at startup; concurrent callers share the same check. */
 export async function checkPlayUpdate(): Promise<void> {
-  void Platform;
+  if (inFlight) return inFlight;
+  inFlight = (async () => {
+    const info = await checkForUpdate();
+    cached = {
+      hasUpdate: info?.hasUpdate ?? false,
+      releaseUrl: info?.releaseUrl ?? '',
+    };
+  })();
+  return inFlight;
 }
 
-/** Always false: the listing is authoritative, not an in-app check. */
 export async function hasPlayUpdate(): Promise<boolean> {
-  return false;
+  await checkPlayUpdate();
+  return cached.hasUpdate;
 }
 
-/** Open the store listing for a manual update. */
+/** Open the store listing, falling back to the GitHub release page. */
 export async function startPlayUpdate(): Promise<void> {
-  openPlayListing();
+  const url = cached.releaseUrl || PLAY_URL;
+  try {
+    await Linking.openURL(url);
+  } catch {
+    await Linking.openURL(PLAY_URL).catch(() => {});
+  }
 }
 
 export function openPlayListing(): void {

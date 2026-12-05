@@ -14,8 +14,8 @@ store submission is authorized or performed.**
 | OAuth redirect | App return `cloudflarepilot://oauth/callback` (`OAUTH_APP_RETURN`); HTTPS redirect/client id come from `EXPO_PUBLIC_OAUTH_*` via `app.config.ts`, empty by default (`OAUTH_CONFIGURED=false`) | `apps/mobile/services/oauth.ts`, `app.config.ts`, `services/oauth-redirect-worker/` |
 | Quick-tile / widget module | `online.broxlab.cloudflarepilot.quicktile.QuickTileModule` | `apps/mobile/modules/cf-quick-tile`, `expo-module.config.json` |
 | Android widgets | `ZoneStatus`, `ZoneTraffic` (names only) | `apps/mobile/app.json` → `react-native-android-widget` |
-| Android `versionCode` | `3` | `apps/mobile/app.json` |
-| `version` | `0.1.2` (mobile) | `apps/mobile/app.json` |
+| Android `versionCode` | `4` | `apps/mobile/app.json` |
+| `version` | `0.1.3` (mobile) | `apps/mobile/app.json` |
 | Expo `slug` | `cloudflarepilot` | `apps/mobile/app.json` |
 | Expo `name` | `CloudflarePilot` | `apps/mobile/app.json` |
 | **EAS project ID** | **absent** | `app.json` has no `extra.eas.projectId`; no `eas.json`. Required for EAS Build, not for `expo export`. |

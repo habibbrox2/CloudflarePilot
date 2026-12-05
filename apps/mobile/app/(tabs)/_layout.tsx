@@ -26,7 +26,7 @@ export default function TabLayout() {
   const { resolved } = useThemeContext();
   const colors = Colors[resolved];
   const { t } = useTranslation();
-  const { isLoading, isAuthenticated, connectionError, retrySession } = useAuth();
+  const { isLoading, isAuthenticated, connectionError, needsAccountSelection, retrySession } = useAuth();
   const [onboardingChecked, setOnboardingChecked] = useState(Platform.OS === 'web');
   const [onboardingDone, setOnboardingDone] = useState(getOnboardingDone);
 
@@ -51,6 +51,7 @@ export default function TabLayout() {
     );
   }
   if (!isAuthenticated) return <Redirect href="/login" />;
+  if (needsAccountSelection) return <Redirect href="/account-select" />;
 
   const headerActions = () => (
     <View style={{ flexDirection: 'row', gap: Spacing.sm, marginRight: Spacing.lg }}>

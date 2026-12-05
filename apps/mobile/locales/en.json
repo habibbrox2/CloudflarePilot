@@ -748,6 +748,9 @@
   },
   "accounts": {
     "title": "Cloudflare accounts",
+    "select": "Select an account",
+    "select_hint": "Choose which Cloudflare account to manage.",
+    "permissions": "Verified permissions",
     "intro": "Add more than one Cloudflare login and switch between them without signing out.",
     "add": "Add another account",
     "active": "active",

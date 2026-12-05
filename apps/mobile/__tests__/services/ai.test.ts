@@ -108,6 +108,15 @@ describe('Workers AI chat', () => {
       .rejects.toMatchObject({ code: 'permission', message: 'Workers AI requires a payment method' });
   });
 
+  it('reads OpenAI-compatible choices output', async () => {
+    const ai = configured();
+    mockRunWorkersAi.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ reply: 'Hello from choices', actions: [] }) } }],
+    });
+    const res = await ai.chatAssistant({ messages: [], context: {}, language: 'en' });
+    expect(res.reply).toBe('Hello from choices');
+  });
+
   it('keeps a plain-text chat answer instead of failing on non-JSON output', async () => {
     const ai = configured();
     mockRunWorkersAi.mockResolvedValueOnce({ response: 'Your site is slow because the origin takes 3s to respond.' });

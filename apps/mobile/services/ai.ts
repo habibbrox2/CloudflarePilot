@@ -270,32 +270,60 @@ function isModelUnavailable(e: any): boolean {
 /** Cached model that actually exists on the signed-in account. */
 let resolvedModel: string | null = null;
 
-async function pickFallbackModel(accountId: string): Promise<string | null> {
+interface ModelOutput {
+  response?: unknown;
+  text?: unknown;
+  output_text?: unknown;
+  choices?: { message?: { content?: unknown }; text?: unknown }[];
+}
+
+/**
+ * Workers AI models do not share one output shape: classic models return
+ * `{ response }`, OpenAI-compatible ones return `choices[0].message.content`,
+ * and completion models return `choices[0].text`.
+ */
+export function modelOutputText(output: unknown): string {
+  if (typeof output === 'string') return output;
+  if (!output || typeof output !== 'object') return '';
+  const o = output as ModelOutput;
+  const candidate = o.response ?? o.choices?.[0]?.message?.content ?? o.choices?.[0]?.text ?? o.text ?? o.output_text;
+  if (typeof candidate === 'string') return candidate;
+  if (candidate && typeof candidate === 'object') return JSON.stringify(candidate);
+  return '';
+}
+
+async function pickFallbackModel(accountId: string, exclude: string): Promise<string | null> {
   try {
     const res = await searchAIModels(accountId);
-    const models = res.result ?? [];
-    const textModel = models.find((m) => /text generation/i.test(m.task?.name ?? '') && /^@cf\//.test(m.name));
-    const anyModel = models.find((m) => /^@cf\//.test(m.name));
-    return textModel?.name ?? anyModel?.name ?? null;
+    const models = (res.result ?? []).filter((m) => /^@cf\//.test(m.name) && m.name !== exclude);
+    const textModel = models.find((m) => /text generation|text-to-text|chat/i.test(m.task?.name ?? ''));
+    return textModel?.name ?? models[0]?.name ?? null;
   } catch {
     return null;
   }
 }
 
-/** Run a model call, switching to an available model when the configured one is gone. */
+/** Run a model call, switching to an available model when the configured one is gone or answers nothing. */
 async function callModel(accountId: string, body: Record<string, unknown>): Promise<string> {
   const primary = resolvedModel ?? MODEL;
+  let text = '';
   try {
-    const res = await runWorkersAi<{ response?: string }>(accountId, primary, body);
-    return res.response ?? '';
+    text = modelOutputText(await runWorkersAi<ModelOutput>(accountId, primary, body));
   } catch (e) {
     if (!isModelUnavailable(e)) throw e;
-    const fallback = await pickFallbackModel(accountId);
-    if (!fallback || fallback === primary) throw e;
-    resolvedModel = fallback;
-    const res = await runWorkersAi<{ response?: string }>(accountId, fallback, body);
-    return res.response ?? '';
   }
+  if (text.trim()) return text;
+
+  // The configured model is missing, not a text model, or answered nothing:
+  // try one other model the account actually has, and remember it.
+  const fallback = await pickFallbackModel(accountId, primary);
+  if (!fallback) {
+    if (text === '' && resolvedModel) return text;
+    const retry = modelOutputText(await runWorkersAi<ModelOutput>(accountId, primary, body));
+    return retry;
+  }
+  resolvedModel = fallback;
+  return modelOutputText(await runWorkersAi<ModelOutput>(accountId, fallback, body));
 }
 
 async function askModel(

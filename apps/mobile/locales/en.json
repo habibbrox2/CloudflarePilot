@@ -744,7 +744,7 @@
     "upsell_compact": "CloudflarePilot AI — unlock 100 AI actions",
     "upgrade": "Upgrade",
     "active_title": "CloudflarePilot AI active",
-    "not_configured": "AI is not configured in this build. Set expo.extra.aiBaseUrl to a self-hosted backend to enable it."
+    "not_configured": "Sign in with a Cloudflare API token that has Workers AI access to use AI chat."
   },
   "accounts": {
     "title": "Cloudflare accounts",

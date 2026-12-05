@@ -14,18 +14,21 @@ readiness.
   `play-update.ts`, `ad-banner`, `native-ad`, `rewarded-button`, `ai-paywall`
   are API-compatible no-op/unlocked stubs; no AdMob/IAP/in-app-update SDKs are
   dependencies; `com.android.vending.BILLING` is not requested.
-- **No third-party services by default**: AI base URL empty (`AiError('config')`,
-  features fail closed and are hidden); OAuth client/redirect empty
-  (`OAUTH_CONFIGURED=false`); support email empty; analytics no-op without a
-  configured endpoint; no hosted backend; no EAS project id.
+- **No third-party services by default**: OAuth client/redirect come from
+  `EXPO_PUBLIC_OAUTH_*` and are empty unless configured (`OAUTH_CONFIGURED=false`,
+  button hidden); AI runs against the signed-in user's own account through
+  Workers AI on `api.cloudflare.com` and is hidden until a session has an
+  account id; the optional hosted facade URL is empty unless configured;
+  support email empty; analytics no-op without an endpoint; no EAS project id.
 - **No secrets in repo**: `.gitignore` ignores `.env*`, keystores, `*.p8`,
   `*.p12`, `*.mobileprovision`, `*.provisionprofile`; SBOM output is leak-guarded.
 - **Strict TypeScript** across the workspace; runtime validation for external
   data (`@cloudflarepilot/domain`, `packages/*`).
 - **Security boundaries**: `docs/security/threat-model.md`, `SECURITY.md`,
   `AGENTS.md`. Cloudflare tokens never enter AI prompts/telemetry/logs; AI
-  operations are proposals with server-side permission checks + explicit
-  approval; D1 read-only default; no regex-only SQL classification.
+  operations are proposals validated by `ai-action-policy.ts` + explicit
+  approval, with Cloudflare token permissions as the enforcement boundary;
+  D1 read-only default; no regex-only SQL classification.
 - **Tests**: `apps/mobile` Jest **43 suites / 291 tests**, `apps/web` Playwright
   **18 tests**, `pnpm typecheck`, ESLint **0 errors**. Mobile tests cover
   authorization, validation, failure paths.
@@ -107,8 +110,13 @@ reported as passed:
 - Replace placeholder brand art; publish privacy policy; write store listing
   copy; produce screenshots; complete content ratings + data-safety forms.
 - Create store accounts, register `online.broxlab.cloudflarepilot`, create
-  signing keys, set up EAS project id, configure `expo.extra.aiBaseUrl`,
-  `OAUTH_*` (only if enabling OAuth), `supportEmail`; **no secrets in repo**.
+  signing keys, set up EAS project id, and set `supportEmail`. For OAuth, deploy
+  `services/oauth-redirect-worker` and set the GitHub repository variables
+  `EXPO_PUBLIC_OAUTH_CLIENT_ID` + `EXPO_PUBLIC_OAUTH_REDIRECT_URI` (read by
+  `ci.yml` and `release.yml`, then baked into `expo.extra` by `app.config.ts`);
+  set `EXPO_PUBLIC_WORKERS_AI_MODEL` only for a non-default model. **No secrets
+  in repo.** The optional hosted facade would additionally need
+  `EXPO_PUBLIC_AI_BASE_URL` in the workflow env.
 - Run native Android build + install smoke test; run iOS validation on macOS;
   run manual keyboard/screen-reader review; run `pnpm exec expo-doctor`.
 - Implement quick-tile/widget native modules or hide those features.

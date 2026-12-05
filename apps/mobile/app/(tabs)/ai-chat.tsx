@@ -15,7 +15,7 @@ import { promptReport } from '@/components/ui/error-report';
 import { useAuth } from '@/contexts/auth';
 import { Spacing, FontSize, Radius, CF } from '@/constants/theme';
 import * as ai from '@/services/ai';
-import { ACTION_REGISTRY, executeAction, missingContext } from '@/services/ai-actions';
+import { isDestructive, isKnownAction, executeAction, missingContext } from '@/services/ai-actions';
 import i18n from '@/i18n';
 
 const AUTO_APPLY_KEY = 'ai_chat_auto_apply';
@@ -156,7 +156,10 @@ export default function AiChatScreen() {
         language: i18n.language,
       });
 
-      const knownActions = (res.actions ?? []).filter((a) => a.kind in ACTION_REGISTRY);
+      const knownActions = (res.actions ?? [])
+        .filter((a) => isKnownAction(a.kind))
+        // The destructive flag is policy-owned, never model-owned.
+        .map((a) => ({ ...a, destructive: isDestructive(a.kind) }));
       const assistantItem: ChatItem = {
         id: nextId(),
         role: 'assistant',
@@ -167,7 +170,7 @@ export default function AiChatScreen() {
 
       if (autoApply) {
         for (const a of knownActions) {
-          if (!ACTION_REGISTRY[a.kind].destructive && !missingContext(a.kind, context)) {
+          if (!isDestructive(a.kind) && !missingContext(a.kind, context)) {
             applyAction(assistantItem.id, a);
           }
         }

@@ -10,9 +10,10 @@
 
 ## Trust boundaries
 
-- Device/browser to CloudflarePilot API
-- CloudflarePilot API to Cloudflare APIs
-- CloudflarePilot API to AI providers
+- Device/browser to Cloudflare APIs (`api.cloudflare.com`)
+- Device to Cloudflare Workers AI (`api.cloudflare.com/.../ai/run/...`) with the signed-in user's own token
+- Cloudflare OAuth consent page → HTTPS redirect hop (`services/oauth-redirect-worker`) → app callback
+- Optional self-hosted AI facade (`expo.extra.aiBaseUrl`), when configured
 - Local storage to synchronized backend
 - User approval UI to privileged mutation executor
 
@@ -20,10 +21,11 @@
 
 | Threat | Required control |
 | --- | --- |
-| Token theft | OS secure storage on native; server-managed web sessions; least privilege |
+| Token theft | OS secure storage on native; server-managed web sessions; least privilege; tokens only sent to `api.cloudflare.com`, never into AI prompts |
 | XSS/session theft | CSP, output encoding, dependency review, no web token in browser storage |
-| Prompt injection | Treat external content as untrusted; structured proposals; deterministic policy |
-| Unauthorized mutation | Server-side authorization and operation-scoped approval |
+| Prompt injection | External content sanitized before prompting; model output schema-validated; `ai-action-policy.ts` allowlists kinds/params and ignores model-provided destructive flags |
+| Malicious OAuth callback | State + PKCE verifier checked on device, 15-minute TTL, duplicate-code guard, HTTPS-only redirect URI |
+| Unauthorized mutation | Operation-scoped approval in the app; Cloudflare token permissions are the enforcement boundary (server-side authorization is not implemented) |
 | Stale-state overwrite | Fetch current resource version before applying mutations |
 | Destructive D1 query | Read-only default; parser/policy validation; explicit confirmation |
 | Offline replay abuse | Reauthorization, idempotency, conflict review; no destructive auto-replay |
@@ -31,7 +33,7 @@
 
 ## Open design decisions
 
-- Authentication provider and session lifecycle
+- Authentication provider: Cloudflare OAuth is available when a client id and HTTPS redirect hop are configured via `EXPO_PUBLIC_OAUTH_*`; API token sign-in remains the default. Session lifecycle/refresh is implemented in `services/oauth.ts`
 - Cloudflare token custody model and per-user/per-account isolation
 - Audit-log retention and privacy jurisdiction requirements
 - Browser deployment origin and exact CSP

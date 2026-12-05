@@ -10,10 +10,12 @@ readiness.
 
 - **Rebranded app**: `CloudflarePilot`, `online.broxlab.cloudflarepilot`, scheme
   `cloudflarepilot`, no upstream identifiers/backends/branding.
-- **No ads, no in-app billing, no in-app updates.** `premium.ts`, `ad-reward.ts`,
-  `play-update.ts`, `ad-banner`, `native-ad`, `rewarded-button`, `ai-paywall`
-  are API-compatible no-op/unlocked stubs; no AdMob/IAP/in-app-update SDKs are
-  dependencies; `com.android.vending.BILLING` is not requested.
+- **No ads, no in-app billing, no Play Core in-app-update SDK.** `premium.ts`,
+  `ad-reward.ts`, `ad-banner`, `native-ad`, `rewarded-button`, `ai-paywall` are
+  API-compatible no-op/unlocked stubs; `play-update.ts` only checks the latest
+  GitHub release and opens the store listing / release page — it does not run an
+  in-app update session. No AdMob/IAP/in-app-update SDKs are dependencies;
+  `com.android.vending.BILLING` is not requested.
 - **No third-party services by default**: OAuth client/redirect come from
   `EXPO_PUBLIC_OAUTH_*` and are empty unless configured (`OAUTH_CONFIGURED=false`,
   button hidden); AI runs against the signed-in user's own account through

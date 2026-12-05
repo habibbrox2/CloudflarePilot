@@ -24,7 +24,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   for (const key of Object.keys(mockExtra)) delete mockExtra[key];
   mockGetAuthConfig.mockReturnValue(tokenSession);
-  mockRunWorkersAi.mockResolvedValue({ result: { response: '{}' } });
+  mockRunWorkersAi.mockResolvedValue({ response: '{}' });
 });
 
 describe('Workers AI availability', () => {
@@ -55,8 +55,7 @@ describe('Workers AI chat', () => {
 
   it('calls the user account and turns model output into checked proposals', async () => {
     mockRunWorkersAi.mockResolvedValue({
-      result: {
-        response: JSON.stringify({
+      response: JSON.stringify({
           reply: 'Add an SPF record.',
           actions: [
             {
@@ -67,7 +66,6 @@ describe('Workers AI chat', () => {
             { kind: 'not.allowed', label: 'Nope', params: {} },
           ],
         }),
-      },
     });
     const ai = configured();
     const res = await ai.chatAssistant({
@@ -106,7 +104,7 @@ describe('Workers AI chat', () => {
     await expect(ai.chatAssistant({ messages: [], context: {}, language: 'en' }))
       .rejects.toMatchObject({ code: 'permission' });
 
-    mockRunWorkersAi.mockResolvedValueOnce({ result: { response: 'not json' } });
+    mockRunWorkersAi.mockResolvedValueOnce({ response: 'not json' });
     await expect(ai.chatAssistant({ messages: [], context: {}, language: 'en' }))
       .rejects.toMatchObject({ code: 'server' });
   });

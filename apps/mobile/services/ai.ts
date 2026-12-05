@@ -246,7 +246,7 @@ async function askModel(
       response_format: { type: 'json_object' },
       max_tokens: 1400,
     });
-    text = res.result?.response ?? '';
+    text = res.response ?? '';
   } catch (e) {
     // Not every model supports JSON mode. Other than auth/quota failures, retry
     // once without it and parse the free-form response locally.
@@ -254,7 +254,7 @@ async function askModel(
     if (status === 401 || status === 403 || status === 429) throw modelError(e);
     try {
       const res = await runWorkersAi<{ response?: string }>(accountId, MODEL, { messages, max_tokens: 1400 });
-      text = res.result?.response ?? '';
+      text = res.response ?? '';
     } catch (retryError) {
       throw modelError(retryError);
     }

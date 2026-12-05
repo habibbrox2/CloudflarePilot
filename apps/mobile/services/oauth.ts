@@ -205,7 +205,15 @@ function form(params: Record<string, string>): string {
 /** Start a sign-in: remember the verifier and state, return the URL to open in the browser. */
 export async function beginOAuth(add: boolean): Promise<string> {
   if (!OAUTH_CONFIGURED) throw new Error('OAuth is not configured in this build');
-  const pending: Pending = { state: randomString(), verifier: randomString(), add, createdAt: Date.now() };
+  // Cloudflare's OAuth server requires the S256 challenge to begin with an
+  // alphanumeric character; a leading '-' or '_' breaks URL parsing.
+  let verifier = randomString();
+  let challenge = base64Url(sha256(verifier));
+  while (!/^[A-Za-z0-9]/.test(challenge)) {
+    verifier = randomString();
+    challenge = base64Url(sha256(verifier));
+  }
+  const pending: Pending = { state: randomString(), verifier, add, createdAt: Date.now() };
   await storage.set(PENDING_KEY, JSON.stringify(pending));
 
   return `${AUTH_ENDPOINT}?${form({
@@ -214,7 +222,7 @@ export async function beginOAuth(add: boolean): Promise<string> {
     redirect_uri: OAUTH_REDIRECT_URI,
     scope: OAUTH_SCOPES.join(' '),
     state: pending.state,
-    code_challenge: base64Url(sha256(pending.verifier)),
+    code_challenge: challenge,
     code_challenge_method: 'S256',
   })}`;
 }

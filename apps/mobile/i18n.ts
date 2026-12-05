@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import en from './locales/en.json';
+import bn from './locales/bn.json';
 import id from './locales/id.json';
 import es from './locales/es.json';
 import pt from './locales/pt.json';
@@ -16,6 +17,7 @@ import vi from './locales/vi.json';
 
 export const resources = {
   en: { translation: en },
+  bn: { translation: bn },
   id: { translation: id },
   es: { translation: es },
   pt: { translation: pt },

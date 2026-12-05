@@ -9,6 +9,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import { useTheme } from '@/hooks/use-theme';
+import { useThemeContext, ThemeMode } from '@/contexts/theme';
+import { setLanguage } from '@/i18n';
 import { Button } from '@/components/ui/button';
 import { BrandGradient, BrandMark } from '@/components/ui/brand';
 import { Spacing, FontSize, Radius } from '@/constants/theme';
@@ -58,11 +60,13 @@ const ALL_SLIDES = [
 const SLIDES = ALL_SLIDES.filter((slide) => slide.key !== '4' || AI_CONFIGURED);
 
 export default function OnboardingScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { colors } = useTheme();
+  const { mode, setMode } = useThemeContext();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [language, setLang] = useState(i18n.language.startsWith('bn') ? 'bn' : 'en');
   const flatListRef = useRef<FlatList>(null);
 
   const onViewableItemsChanged = useRef(
@@ -135,6 +139,48 @@ export default function OnboardingScreen() {
           <Text style={[styles.description, { color: colors.textSecondary }]}>{t(slide.descKey)}</Text>
         </View>
 
+        {currentIndex === 0 && (
+          <View style={styles.config}>
+            <Text style={[styles.configLabel, { color: colors.textSecondary }]}>{t('settings.language')}</Text>
+            <View style={styles.chips}>
+              {(['en', 'bn'] as const).map((code) => (
+                <TouchableOpacity
+                  key={code}
+                  onPress={() => { setLang(code); setLanguage(code).catch(() => {}); }}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: language === code }}
+                  style={[styles.chip, {
+                    backgroundColor: language === code ? colors.primary : colors.surfaceSecondary,
+                  }]}
+                >
+                  <Text style={[styles.chipText, { color: language === code ? '#FFFFFF' : colors.text }]}>
+                    {code === 'en' ? 'English' : 'বাংলা'}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={[styles.configLabel, { color: colors.textSecondary }]}>{t('settings.appearance')}</Text>
+            <View style={styles.chips}>
+              {(['light', 'dark', 'system'] as ThemeMode[]).map((value) => (
+                <TouchableOpacity
+                  key={value}
+                  onPress={() => setMode(value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: mode === value }}
+                  style={[styles.chip, {
+                    backgroundColor: mode === value ? colors.primary : colors.surfaceSecondary,
+                  }]}
+                >
+                  <Text style={[styles.chipText, { color: mode === value ? '#FFFFFF' : colors.text }]}>
+                    {t(`settings.theme_${value}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
         <View style={styles.dots}>
           {SLIDES.map((s, i) => (
             <View
@@ -190,9 +236,14 @@ const styles = StyleSheet.create({
     gap: Spacing.xl,
   },
   // Fixed height so the sheet does not jump between a two-line and a three-line slide.
-  copy: { minHeight: 128, gap: Spacing.sm },
+  copy: { minHeight: 100, gap: Spacing.sm },
   title: { fontSize: 26, fontWeight: '600', letterSpacing: -0.6, lineHeight: 32 },
   description: { fontSize: FontSize.md, lineHeight: 22 },
+  config: { gap: Spacing.xs },
+  configLabel: { fontSize: FontSize.sm, fontWeight: '600' },
+  chips: { flexDirection: 'row', gap: Spacing.sm, marginBottom: Spacing.sm },
+  chip: { paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm, borderRadius: Radius.full },
+  chipText: { fontSize: FontSize.sm, fontWeight: '600' },
   dots: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { height: 6, borderRadius: 3 },
 });

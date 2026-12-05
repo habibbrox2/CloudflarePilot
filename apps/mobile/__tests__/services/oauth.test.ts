@@ -46,7 +46,7 @@ describe('OAuth configuration', () => {
     expect(url.searchParams.get('client_id')).toBe('client-123');
     expect(url.searchParams.get('redirect_uri')).toBe('https://auth.example.com/oauth/callback');
     expect(url.searchParams.get('code_challenge_method')).toBe('S256');
-    expect(url.searchParams.get('code_challenge')).toBeTruthy();
+    expect(url.searchParams.get('code_challenge')).toMatch(/^[A-Za-z0-9]/);
     expect(url.searchParams.get('state')).toBeTruthy();
     expect(url.searchParams.get('scope')).toContain('offline_access');
   });

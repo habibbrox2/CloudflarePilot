@@ -5,6 +5,7 @@ import * as profiles from '@/services/profiles';
 import { Profile } from '@/services/profiles';
 import { revokeOAuth } from '@/services/oauth';
 import { setAiAccountId } from '@/services/ai';
+import { clearSelectedAccount, getSelectedAccount, saveSelectedAccount } from '@/services/account-selection';
 
 interface CFAccount {
   id: string;
@@ -22,6 +23,8 @@ interface AuthState {
   permissions: CF.Permissions | null;
   /** Cloudflare could not be reached when the session was loaded; the login is kept. */
   connectionError: boolean;
+  /** Multiple accounts were found and the user has not picked one yet. */
+  needsAccountSelection: boolean;
   /** every stored Cloudflare login */
   profiles: Profile[];
   activeProfileId: string | null;
@@ -34,6 +37,7 @@ interface AuthContextValue extends AuthState {
   /** Load the session again after a connection error. */
   retrySession: () => Promise<void>;
   switchAccount: (accountId: string) => void;
+  selectAccount: (accountId: string) => void;
   switchProfile: (id: string) => Promise<void>;
   removeProfile: (id: string) => Promise<void>;
   renameProfile: (id: string, label: string) => Promise<void>;
@@ -57,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     authConfig: null,
     permissions: null,
     connectionError: false,
+    needsAccountSelection: false,
     profiles: [],
     activeProfileId: null,
   });
@@ -126,9 +131,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Pick account
+    // Explicit account selection when more than one account is available. A
+    // previously saved choice is restored; otherwise the user picks one.
+    const saved = await getSelectedAccount();
+    const restored = saved && accounts.some((a) => a.id === saved) ? saved : null;
+    let needsAccountSelection = false;
     let accountId: string | null = null;
-    if (user && accounts.length > 0) {
+    if (accounts.length > 1 && !restored) {
+      needsAccountSelection = true;
+    } else if (restored) {
+      accountId = restored;
+    } else if (user && accounts.length > 0) {
       const ownAccount = accounts.find(
         (a) => a.name.toLowerCase().includes(user!.email.split('@')[0].toLowerCase())
       );
@@ -136,6 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } else {
       accountId = accounts[0]?.id ?? null;
     }
+    if (accountId) await saveSelectedAccount(accountId);
 
     // Probe permissions (don't block login if this fails)
     let permissions: CF.Permissions = { ...DEFAULT_PERMS, zones: zonesAccessible };
@@ -165,6 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: true,
       isLoading: false,
       connectionError: false,
+      needsAccountSelection,
       permissions,
       profiles: list,
       activeProfileId: activeAfter?.id ?? s.activeProfileId,
@@ -231,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, isLoading: true }));
     await profiles.setActiveProfile(id);
     await CF.saveAuth(target.config);
+    await clearSelectedAccount();
     setState((s) => ({
       ...s,
       authConfig: target.config,
@@ -250,9 +266,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const next = await profiles.removeProfile(id);
     if (!next) {
       await CF.clearAuth();
+      await clearSelectedAccount();
       setState({
         isLoading: false, isAuthenticated: false, user: null, accountId: null,
-        accounts: [], authConfig: null, permissions: null, connectionError: false, profiles: [], activeProfileId: null,
+        accounts: [], authConfig: null, permissions: null, connectionError: false,
+        needsAccountSelection: false, profiles: [], activeProfileId: null,
       });
       return;
     }
@@ -270,14 +288,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     for (const p of await profiles.getProfiles()) revokeOAuth(p.config);
     await profiles.clearAllProfiles();
     await CF.clearAuth();
+    await clearSelectedAccount();
     setState({
       isLoading: false, isAuthenticated: false, user: null, accountId: null,
-      accounts: [], authConfig: null, permissions: null, connectionError: false, profiles: [], activeProfileId: null,
+      accounts: [], authConfig: null, permissions: null, connectionError: false,
+      needsAccountSelection: false, profiles: [], activeProfileId: null,
     });
   }, []);
 
   const switchAccount = useCallback((accountId: string) => {
-    setState((s) => ({ ...s, accountId }));
+    saveSelectedAccount(accountId).catch(() => {});
+    setState((s) => ({ ...s, accountId, needsAccountSelection: false }));
+  }, []);
+
+  /** Pick one of several discovered accounts during initial setup. */
+  const selectAccount = useCallback((accountId: string) => {
+    saveSelectedAccount(accountId).catch(() => {});
+    setState((s) => ({ ...s, accountId, needsAccountSelection: false }));
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -291,7 +318,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ...state, login, logout, refreshUser, retrySession, switchAccount, switchProfile, removeProfile, renameProfile }}
+      value={{ ...state, login, logout, refreshUser, retrySession, switchAccount, selectAccount, switchProfile, removeProfile, renameProfile }}
     >
       {children}
     </AuthContext.Provider>
